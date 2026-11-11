@@ -37,7 +37,7 @@ function App() {
   const location = useLocation()
 
   const [business, setBusiness] = useState("hotel")
-  const [client, setClient] = useState("taj")
+  const [client, setClient] = useState("kanhaiya")
   const [adminSidebarOpen, setAdminSidebarOpen] = useState(true)
   const [explorePanelOpen, setExplorePanelOpen] = useState(true)
 
