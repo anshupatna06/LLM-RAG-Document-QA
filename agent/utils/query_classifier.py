@@ -784,7 +784,7 @@ BINARY_ROUTE = {
 
         {
             "type":"match",
-            "pattern":r"^(is|are|do|does|can|will|should)\b"
+            "pattern":r"^(is|are|do|does|can|will|should|wifi)\b"
         },
 
         {
@@ -823,7 +823,7 @@ def is_feature_query(query):
     q = query.lower()
 
     keywords = [
-        "parking", "wifi", "internet",
+        "parking", "car parking", "wifi", "internet",
         "pool", "gym", "spa",
         "ac", "air conditioning",
         "lift", "elevator",
@@ -938,6 +938,11 @@ CONTACT_ROUTE = {
         {
             "type":"search",
             "pattern":r"\breach\b"
+        },
+
+        {
+            "type":"search",
+            "pattern":r"\bnumber\b"
         },
 
         {
@@ -1556,6 +1561,108 @@ def extract_action_quantity(query):
     }
 
 
+
+import re
+
+
+def extract_room_number(query):
+
+    if not query:
+        return None
+
+    q = query.lower().strip()
+
+    patterns = [
+
+        # ------------------------------------------
+        # ENGLISH — explicit room number
+        # room 204
+        # room number 204
+        # room no. 204
+        # ------------------------------------------
+        r"\broom\s*(?:number|no\.?|#)?\s*[:\-]?\s*(\d{1,5})\b",
+
+
+        # ------------------------------------------
+        # ENGLISH — reverse order
+        # 204 room
+        # 56 room number
+        # ------------------------------------------
+        r"\b(\d{1,5})\s+room(?:\s+(?:number|no\.?))?\b",
+
+
+        # ------------------------------------------
+        # HINDI
+        # कमरा 204
+        # कमरा नंबर 204
+        # ------------------------------------------
+        r"कमरा\s*(?:नंबर|न\.?|#)?\s*[:\-]?\s*(\d{1,5})\b",
+
+
+        # ------------------------------------------
+        # HINDI INFLECTED
+        # कमरे 204
+        # कमरे नंबर 204
+        # ------------------------------------------
+        r"कमरे\s*(?:नंबर|न\.?|#)?\s*[:\-]?\s*(\d{1,5})\b",
+
+
+        # ------------------------------------------
+        # HINGLISH
+        # kamra 204
+        # kamra number 204
+        # ------------------------------------------
+        r"\b(?:kamra|kamre)\s*(?:number|no\.?|#)?\s*[:\-]?\s*(\d{1,5})\b",
+
+
+        # ------------------------------------------
+        # HINGLISH — reverse order
+        # 204 kamra
+        # ------------------------------------------
+        r"\b(\d{1,5})\s+(?:kamra|kamre)\b",
+
+    ]
+
+    for pattern in patterns:
+
+        match = re.search(pattern, q)
+
+        if match:
+            return match.group(1)
+
+
+    # -----------------------------------------
+    # CONTEXTUAL ROOM FALLBACK
+    # Example: "send 3 towels in 203"
+    # -----------------------------------------
+
+    contextual_patterns = [
+
+        r"\b(?:in|to)\s+(\d{1,5})\s*$"
+    ]
+
+    for pattern in contextual_patterns:
+
+        match = re.search(pattern, q)
+
+        if match:
+            return match.group(1)
+
+    return None
+
+def remove_room_number_from_query(query, room_number):
+
+    if not room_number:
+        return query
+
+    return re.sub(
+        rf"\b{re.escape(str(room_number))}\b",
+        "",
+        query
+    )
+
+
+
 def extract_action_details(query, intent):
 
     quantity_info = extract_action_quantity(query)
@@ -1623,7 +1730,7 @@ def detect_route_intent(query, route):
 
 DOMAIN_ENTITY_REGISTRY = {
 
-    "wifi": {
+    "wi-fi": {
         "keywords": [
             "wifi",
             "wi-fi",
@@ -1634,6 +1741,21 @@ DOMAIN_ENTITY_REGISTRY = {
         "businesses": ["hotel", "restaurant", "clinic"],
         "section": "services",
         "display_name": "wi fi"
+    },
+
+    "yoga": {
+        "keywords": [
+            "yoga",
+            "meditation",
+            "yoga and meditation",
+            "yoga room",
+            "yoga and meditation room",
+            "meditation room"
+
+        ],
+        "businesses": ["hotel", "restaurant", "clinic"],
+        "section": "services",
+        "display_name": "yoga and meditation"
     },
 
     "laundry": {
@@ -1784,6 +1906,7 @@ DOMAIN_ENTITY_REGISTRY = {
     "conference_room": {
         "keywords": [
             "conference room",
+            "conference room and meeting rooms",
             "meeting room",
             "conference hall",
             "meeting hall",
@@ -1805,6 +1928,20 @@ DOMAIN_ENTITY_REGISTRY = {
         "businesses": ["hotel"],
         "section": "events",
         "display_name": "banquet hall"
+    },
+
+    "phone_number":{
+        "keywords":[
+            "phone number",
+            "phone",
+            "number",
+            "contact",
+            "contact information"
+            "contact number"
+        ],
+        "business":["hotel"],
+        "section":"contact",
+        "display_name":"contact number"
     },
 
     "coffee_shop": {
@@ -1991,6 +2128,8 @@ def detect_query_type(
 
     if is_binary_query(q) or is_binary_query(oq):
         return "binary"
+
+    
     
     if is_hotel_action_query(oq) or is_implicit_action_request(oq):
         return "action"
@@ -2001,6 +2140,8 @@ def detect_query_type(
 
     if is_list_query(oq) or is_list_query(q):
         return "list"
+
+    
 
     # =========================================
     # 🔥 4. SEMANTIC BOOST (SECONDARY SIGNAL)
@@ -2015,6 +2156,13 @@ def detect_query_type(
                 return "list"
 
     # =========================================
+    # 🔥 3. FEATURE DETECTION
+    # =========================================
+        
+    if is_feature_query(q):
+        return "feature"
+
+    # =========================================
     # 🔥 5. FALLBACK
     # =========================================
 
@@ -2022,22 +2170,58 @@ def detect_query_type(
 
 
 
-def entity_has_evidence(entity, chunks):
+# def entity_has_evidence(entity, chunks):
 
+#     config = DOMAIN_ENTITY_REGISTRY.get(entity)
+
+#     if not config:
+#         return False
+
+#     keywords = config.get("keywords", [])
+
+#     for chunk in chunks:
+
+#         text = chunk.get("text", "").lower()
+
+#         for keyword in keywords:
+
+#             if keyword.lower() in text:
+#                 return True
+
+#     return False
+
+
+def entity_has_evidence(entity, chunks):
     config = DOMAIN_ENTITY_REGISTRY.get(entity)
 
     if not config:
         return False
 
+    print("entity_has_evidence KA HAL CHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAL")
+
     keywords = config.get("keywords", [])
 
     for chunk in chunks:
+        if not isinstance(chunk, dict):
+            continue
 
-        text = chunk.get("text", "").lower()
+        text = chunk.get("text", "")
+        print("text found in entity has evidence function", text)
+
+        if not isinstance(text, str):
+            continue
 
         for keyword in keywords:
+            escaped_keyword = re.escape(keyword)
+             # Support singular and plural forms
+            if not keyword.lower().endswith("s"):
+                escaped_keyword += r"s?"
 
-            if keyword.lower() in text:
+            pattern = rf"(?<!\w){escaped_keyword}(?!\w)"
+
+            if re.search(pattern, text, re.IGNORECASE):
+                print("PATTERN FOUND:", keyword)
                 return True
+            
 
     return False

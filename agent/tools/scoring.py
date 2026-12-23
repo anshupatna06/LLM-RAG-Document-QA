@@ -317,10 +317,10 @@ def calculate_final_score(chunk, query_context):
 
     final_score = 0.0
 
-    print("\n" + "=" * 70)
-    print("SCORING CHUNK:")
-    print(chunk["text"][:100])
-    print("=" * 70)
+    # print("\n" + "=" * 70)
+    # print("SCORING CHUNK:")
+    # print(chunk["text"][:100])
+    # print("=" * 70)
 
     for scorer in FEATURE_SCORERS:
 
@@ -331,14 +331,14 @@ def calculate_final_score(chunk, query_context):
 
         final_score += score
 
-        print(
-            f"{scorer.__name__:<35} "
-            f"{score:+.2f}"
-        )
+        # print(
+        #     f"{scorer.__name__:<35} "
+        #     f"{score:+.2f}"
+        # )
 
-    print("-" * 70)
-    print(f"FINAL SCORE: {final_score:.2f}")
-    print("=" * 70)
+    # print("-" * 70)
+    # print(f"FINAL SCORE: {final_score:.2f}")
+    # print("=" * 70)
 
     return final_score
 

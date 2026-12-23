@@ -1,81 +1,15 @@
 from agent.utils.message_formatter import format_whatsapp_message
-from agent.utils.query_classifier import extract_action_quantity, ACTION_INTENTS, detect_action_intent, format_action_item
+from agent.utils.query_classifier import extract_action_quantity, ACTION_INTENTS, detect_action_intent, format_action_item, remove_room_number_from_query
 
-# def generate_hotel_actions(query, route):
 
-#     q = query.lower()
-
-#     actions = []
-
-#     # towel
-#     if "towel" in q:
-
-#         actions.append({
-#             "label": "Request Towel",
-#             "type": "whatsapp",
-#             "request_type": "towel",
-#             "message": "Please send towels to my room."
-#         })
-
-#     # water
-#     elif "water" in q:
-
-#         actions.append({
-#             "label": "Request Water",
-#             "type": "whatsapp",
-#             "request_type": "water",
-#             "message": "Please send water bottles to my room."
-#         })
-
-#     elif "tea" in q:
-    
-#         actions.append({
-#             "label": "Request tea",
-#             "type": "whatsapp",
-#             "request_type": "tea",
-#             "message": "Please send tea to my room."
-#         })
-
-#     # wifi
-#     elif "wifi" in q:
-
-#         actions.append({
-#             "label": "Help me connect",
-#             "type": "assist_wifi"
-#         })
-
-#     # food
-#     elif "food" in q or "breakfast" in q:
-
-#         actions.append({
-#             "label": "Order Food",
-#             "type": "whatsapp",
-#             "request_type": "food",
-#             "message": "I want to order food."
-#         })
-
-#     # default
-#     if not actions:
-
-#         actions.append({
-#             "label": "Ask on WhatsApp",
-#             "type": "whatsapp",
-#             "message": format_whatsapp_message(query, route)
-#         })
-
-#         actions.append({
-#             "label": "Call Reception",
-#             "type": "call"
-#         })
-
-#     return actions
 
 
 
 def generate_hotel_actions(
     query,
     route,
-    intent=None
+    intent=None,
+    room_number = None
 ):
 
     actions = []
@@ -95,7 +29,12 @@ def generate_hotel_actions(
 
             action_config = config.get("action", {})
 
-            quantity_info = extract_action_quantity(query)
+            query_for_quantity = remove_room_number_from_query(
+                query,
+                room_number
+            )
+
+            quantity_info = extract_action_quantity(query_for_quantity)
 
             quantity = (
                 quantity_info["quantity"]
@@ -153,6 +92,8 @@ def generate_hotel_actions(
                     intent
                 ),
 
+                "room":room_number,
+
                 # 🔥 IMPORTANT:
                 # Preserve structured information
                 "quantity": quantity,
@@ -191,22 +132,3 @@ def generate_hotel_actions(
 
 
 
-
-
-def extract_service_type(query):
-
-    q = query.lower()
-
-    if "towel" in q:
-        return "towel"
-
-    if "water" in q:
-        return "water"
-
-    if "wifi" in q:
-        return "wifi"
-
-    if "food" in q:
-        return "food"
-
-    return "general"

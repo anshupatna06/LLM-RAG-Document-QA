@@ -1,6 +1,6 @@
 HOTEL_EXPLORE = {
 
-    "taj": [
+    "Gardenia Spa & Resort": [
         {
             "name": "Har Ki Pauri",
 
@@ -40,7 +40,7 @@ HOTEL_EXPLORE = {
         }
     ],
 
-    "taj": [
+    "Gardenia Spa & Resort": [
         {
             "name": "Moti Bazaar",
 

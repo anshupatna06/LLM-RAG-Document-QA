@@ -134,18 +134,18 @@ def rerank_by_intent(
 # ADAPTIVE TOP-K
 # ----------------------------------------
 
-def dynamic_top_k(query, default_k):
+def dynamic_top_k(query, top_k_config) -> int:
 
     q = query.lower()
 
     if is_time_query(q):
-        return 5
+        return top_k_config["time"]
 
     if is_list_query(q):
-        return 6
+        return top_k_config["list"]
 
     if is_binary_query(q):
-        return 3
+        return top_k_config["binary"]
 
     if len(q.split()) <= 3:
         return 2
@@ -153,7 +153,7 @@ def dynamic_top_k(query, default_k):
     if len(q.split()) <= 6:
         return 3
 
-    return default_k
+    return top_k_config["default"]
 
 
 
@@ -171,8 +171,8 @@ def normalize_query(query):
         "available in": "available",
         "complimentary": "included",
         "free breakfast": "breakfast included",
-        "car park": "parking",
-        "wifi": "internet wifi"
+        "car park": "is parking available",
+        "wifi": "wifi"
     }
 
     for k, v in replacements.items():
@@ -605,76 +605,75 @@ def retrieve_chunks(query, index, pipeline, business_id, memory, query_type, int
         )
 
 
-    print("\n" + "=" * 80)
-    print("🔒 QUERY BEFORE BM25 DEBUG")
-    print("=" * 80)
-    print("Production query:", repr(query))
-    print("Query type:", query_type)
-    print("Entities:", entities)
-    print("Active chunks:", len(active_chunks))
-    print("Active BM25 chunks:", len(active_bm25.chunks))
-
-    debug_bm25_query(
-        active_bm25,
-        "breakfast time",
-        ["Complimentary breakfast (7:00 AM - 10:00 AM)"],
-        k=20
-    )
-
-    # print("\n========== ACTIVE BM25 ==========")
-
-
-    # for i, chunk in enumerate(active_bm25.chunks):
-    #     if (
-    #         "laundry" in chunk["text"].lower()
-    #         or "swimming pool" in chunk["text"].lower()
-    #         or "room service" in chunk["text"].lower()
-    #     ):
-    #         print(
-    #             i,
-    #             repr(chunk["text"]),
-    #             "section=",
-    #             chunk.get("section")
-    #         )
-
-    # for debug_query in [
-    #     "laundry",
-    #     "swimming pool",
-    #     "room service"
-    # ]:
-    #     print("\nQUERY:", debug_query)
-
-    #     results = active_bm25.search(
-    #         debug_query,
-    #         k=5
-    #     )
-
-    #     for r in results:
-    #         print(
-    #             r["score"],
-    #             "|",
-    #             r["text"]
-    #         )
-
     # print("\n" + "=" * 80)
-    # print("🔒 QUERY AFTER BM25 DEBUG")
+    # print("🔒 QUERY BEFORE BM25 DEBUG")
     # print("=" * 80)
     # print("Production query:", repr(query))
+    # print("Query type:", query_type)
+    # print("Entities:", entities)
+    # print("Active chunks:", len(active_chunks))
+    # print("Active BM25 chunks:", len(active_bm25.chunks))
+
+    # debug_bm25_query(
+    #     active_bm25,
+    #     "breakfast time",
+    #     ["Complimentary breakfast (7:00 AM - 10:00 AM)"],
+    #     k=20
+    # )
+
+    print("\n========== ACTIVE BM25 ==========")
+
+
+    for i, chunk in enumerate(active_bm25.chunks):
+        if (
+            "car parking" in chunk["text"].lower()
+            or "parking" in chunk["text"].lower()
+            
+        ):
+            print(
+                i,
+                repr(chunk["text"]),
+                "section=",
+                chunk.get("section")
+            )
+
+    for debug_query in [
+        "parking",
+        "car parking"
+    ]:
+        print("\nQUERY:", debug_query)
+
+        results = active_bm25.search(
+            debug_query,
+            k=5
+        )
+
+        for r in results:
+            print(
+                r["score"],
+                "|",
+                r["text"]
+            )
+
+    print("\n" + "=" * 80)
+    print("🔒 QUERY AFTER BM25 DEBUG")
+    print("=" * 80)
+    print("Production query:", repr(query))
     
         
-    # print("\n" + "=" * 80)
-    # print("🎯 ACTUAL BM25 SEARCH")
-    # print("=" * 80)
+    print("\n" + "=" * 80)
+    print("🎯 ACTUAL BM25 SEARCH")
+    print("=" * 80)
 
-    # print("original query:", query)
-    # print("retrieval query:", query)
-    # print("entities:", entities)
+    print("original query:", query)
+    print("retrieval query:", query)
+    print("entities:", entities)
 
-    # results = active_bm25.search(query, k=20)
+    results = active_bm25.search(query, k=20)
 
-    # print("\nRESULTS:")
-    # for i, r in enumerate(results, 1):
-    #     print(i, r["score"], repr(r["text"]))
+    print("\nRESULTS:")
+    for i, r in enumerate(results, 1):
+        print(i, r["score"], repr(r["text"]))
      
 
 
@@ -703,6 +702,16 @@ def retrieve_chunks(query, index, pipeline, business_id, memory, query_type, int
     # ADAPTIVE TOP-K
     # -----------------------------
     adaptive_k = dynamic_top_k(query, BASE_TOP_K)
+
+    print("🔍 dynamic_top_k result:", adaptive_k)
+    print("🔍 dynamic_top_k type:", type(adaptive_k))
+
+    if not isinstance(adaptive_k, int):
+        raise TypeError(
+            f"dynamic_top_k() must return int, "
+            f"but returned {type(adaptive_k).__name__}: {adaptive_k}"
+        )
+    
     retrieval_k = max(adaptive_k, 20)
     # -----------------------------
     # VECTOR RETRIEVAL
@@ -1062,6 +1071,9 @@ def retrieve_chunks(query, index, pipeline, business_id, memory, query_type, int
         )
 
         retrieved.append(chunk)
+        import math
+
+        
         # print("=" * 60)
         # print(f"Final     : {chunk['final_score']:.2f}")
         # print("=" * 60)

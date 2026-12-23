@@ -61,7 +61,7 @@ export default function WelcomeBox({
   const data = {
     hotel: {
       eyebrow: "AI-Powered Guest Experience",
-      title: `Welcome to ${client}`,
+      title: `Welcome To ${client}`,
       subtitle: "Your AI Guest Service Assistant",
       description:
         "Ask about your stay, hotel services, dining, or request assistance directly.",
@@ -69,7 +69,7 @@ export default function WelcomeBox({
       suggestions: [
         {
           label: "🛎️ Request Service",
-          query: "I need assistance with a hotel service"
+          query: "facilities"
         },
         {
           label: "🍽️ Explore Dining",
@@ -90,14 +90,22 @@ export default function WelcomeBox({
   const content = data[business] || data.hotel;
 
   return (
-    <div className="welcome-box">
+    // <div 
+    //   className={`welcome-box ${
+    //     client?.toLowerCase().includes("Gardenia")
+    //      ? "welcome-box--gardenia"
+    //      :""
+    //   }`}
+      
+    // >
+    <div className="welcome-box welcome-box--gardenia">
 
       <div className="welcome-badge">
         ✦ AI-POWERED GUEST EXPERIENCE
       </div>
 
       <h1 className="welcome-title">
-        Welcome to
+        Welcome To
         <span className="hotel-name">{client}</span>
       </h1>
 

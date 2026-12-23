@@ -19,9 +19,24 @@ def is_hindi(text):
 # TRANSLATE TO ENGLISH
 # -----------------------------
 def to_english(text):
+
     try:
-        return GoogleTranslator(source='auto', target='en').translate(text)
-    except:
+
+        translated = GoogleTranslator(
+            source="hi",
+            target="en"
+        ).translate(text)
+
+        print("🌐 TRANSLATION SUCCESS")
+        print("🌐 BEFORE:", text)
+        print("🌐 AFTER:", translated)
+
+        return translated
+
+    except Exception as e:
+
+        print("❌ TRANSLATION ERROR:", repr(e))
+
         return text
 
 

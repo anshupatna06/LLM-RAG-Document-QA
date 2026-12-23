@@ -568,18 +568,127 @@ def semantic_match(entity, context):
 
 
 
-NEGATIONS = ["no", "not", "without", "unavailable", "closed"]
+# NEGATIONS = ["no", "not", "without", "unavailable", "closed"]
+
+# def has_negation(entity, context):
+#     window = 5  # words before entity
+#     words = context.split()
+
+#     for i, w in enumerate(words):
+#         if entity in w:
+#             start = max(0, i - window)
+#             if any(n in words[start:i] for n in NEGATIONS):
+#                 return True
+#     return False
+
+
+import re
+
+NEGATIONS = {
+    "no",
+    "not",
+    "without",
+    "unavailable",
+    "closed",
+}
+
+# def has_negation(entity, context):
+#     config = DOMAIN_ENTITY_REGISTRY.get(entity)
+
+#     if not config or not isinstance(context, str):
+#         return False
+
+#     keywords = config.get("keywords", [])
+#     words = context.lower().split()
+
+#     for keyword in keywords:
+#         pattern = rf"(?<!\w){re.escape(keyword.lower())}(?!\w)"
+
+#         for match in re.finditer(pattern, context, re.IGNORECASE):
+#             # Inspect the nearby words before the entity mention.
+#             preceding_text = context[:match.start()].lower()
+#             preceding_words = preceding_text.split()[-5:]
+
+#             if any(word in NEGATIONS for word in preceding_words):
+#                 return True
+
+#     return False
+
+
+# def has_negation(entity, context):
+#     print("\n---------- DEBUG: has_negation ----------")
+#     print(f"[DEBUG] Entity: {entity}")
+#     print(f"[DEBUG] Context: {context}")
+
+#     config = DOMAIN_ENTITY_REGISTRY.get(entity)
+#     print(f"[DEBUG] Registry config: {config}")
+
+#     if not config or not isinstance(context, str):
+#         print("[DEBUG] Missing config or invalid context -> False")
+#         return False
+
+#     keywords = config.get("keywords", [])
+#     print(f"[DEBUG] Keywords: {keywords}")
+
+#     # Keep the remainder of your current has_negation()
+#     # implementation below this point, adding prints to
+#     # show which keyword and negation checks match.
+
+
+
+import re
+
+NEGATIONS = {
+    "no",
+    "not",
+    "without",
+    "unavailable",
+    "closed",
+}
 
 def has_negation(entity, context):
-    window = 5  # words before entity
-    words = context.split()
+    config = DOMAIN_ENTITY_REGISTRY.get(entity)
 
-    for i, w in enumerate(words):
-        if entity in w:
-            start = max(0, i - window)
-            if any(n in words[start:i] for n in NEGATIONS):
-                return True
+    if not config or not isinstance(context, str):
+        return False
+
+    keywords = config.get("keywords", [])
+
+    # Split contrasting statements into separate clauses.
+    clauses = re.split(
+        r"\b(?:but|however|whereas|while)\b",
+        context,
+        flags=re.IGNORECASE,
+    )
+
+    for clause in clauses:
+        # Does this clause mention the requested entity?
+        entity_mentioned = any(
+            re.search(
+                rf"(?<!\w){re.escape(keyword)}(?!\w)",
+                clause,
+                re.IGNORECASE,
+            )
+            for keyword in keywords
+        )
+
+        if not entity_mentioned:
+            continue
+
+        # Check negation within the same clause.
+        if re.search(
+            r"\b(?:not\s+available|unavailable|without|closed|"
+            r"no\s+\w+|does\s+not\s+have|do\s+not\s+have)\b",
+            clause,
+            re.IGNORECASE,
+        ):
+            return True
+
     return False
+
+
+
+
 
 def clean_entity(entity):
 
@@ -762,35 +871,613 @@ def extract_core_entity(entity):
 #     return "No"
 
 
-def detect_yes_no(
-    question,
-    chunks,
-    entities
-):
+# def detect_yes_no(
+#     question,
+#     chunks,
+#     entities
+# ):
 
-    context_text = " ".join(
-        c.get("text", "").lower()
-        for c in chunks
+#     context_text = " ".join(
+#         c.get("text", "").lower()
+#         for c in chunks
+#     )
+
+#     if not entities:
+#         return None
+
+#     entity = entities[0]
+
+#     if not entity_has_evidence(
+#         entity,
+#         chunks
+#     ):
+#         return None
+
+#     if has_negation(
+#         entity,
+#         context_text
+#     ):
+#         return "No"
+
+#     return "Yes"
+
+
+import re
+
+
+import re
+
+
+# def classify_entity_availability(entity, context):
+#     config = DOMAIN_ENTITY_REGISTRY.get(entity)
+
+#     if not config or not isinstance(context, str):
+#         return None
+
+#     keywords = config.get("keywords", [])
+
+#     if not keywords:
+#         return None
+
+#     entity_pattern = re.compile(
+#         r"(?<!\w)(?:"
+#         + "|".join(
+#             re.escape(keyword)
+#             for keyword in sorted(keywords, key=len, reverse=True)
+#         )
+#         + r")(?!\w)",
+#         re.IGNORECASE,
+#     )
+
+#     clauses = re.split(
+#         r"\b(?:but|however|whereas|while)\b",
+#         context,
+#         flags=re.IGNORECASE,
+#     )
+
+#     positive_pattern = re.compile(
+#         r"\b(?:"
+#         r"is|are|was|were"
+#         r")\s+(?:(?:currently|generally)\s+)?available\b"
+#         r"|\b(?:offers?|provides?)\s+"
+#         r"(?:free\s+)?(?:wi-?fi|internet|wireless\s+internet)\b"
+#         r"|\b(?:wi-?fi|internet|wireless\s+internet)"
+#         r"\s+(?:is\s+)?(?:provided|offered)\b"
+#         r"|\b(?:has|have)\s+(?:free\s+)?"
+#         r"(?:wi-?fi|internet)\b",
+#         re.IGNORECASE,
+#     )
+
+#     negative_pattern = re.compile(
+#         r"\b(?:"
+#         r"not\s+available"
+#         r"|unavailable"
+#         r"|disabled"
+#         r"|turned\s+off"
+#         r"|does\s+not\s+(?:offer|provide|have)"
+#         r"|do\s+not\s+(?:offer|provide|have)"
+#         r"|without"
+#         r")\b"
+#         r"|\b(?:is|are|was|were)\s+not\s+provided\b",
+#         re.IGNORECASE,
+#     )
+
+#     positive_found = False
+#     negative_found = False
+#     previous_clause_had_entity = False
+
+    
+
+#     for clause in clauses:
+#         entity_match = bool(entity_pattern.search(clause))
+
+#         refers_to_previous_entity = (
+#             previous_clause_had_entity
+#             and bool(re.search(r"\bit\b", clause, re.IGNORECASE))
+#         )
+
+#         print(f"\n[DEBUG] Clause: {clause!r}")
+#         print(f"[DEBUG] Entity match: {entity_match}")
+#         print(f"[DEBUG] Refers to previous entity: {refers_to_previous_entity}")
+
+#         if not entity_match and not refers_to_previous_entity:
+#             previous_clause_had_entity = entity_match
+#             continue
+
+#         positive_match = bool(positive_pattern.search(clause))
+#         negative_match = bool(negative_pattern.search(clause))
+#         exception_match = bool(
+#             re.search(r"\bexcept\b", clause, re.IGNORECASE)
+#         )
+
+#         print(f"[DEBUG] Positive match: {positive_match}")
+#         print(f"[DEBUG] Negative match: {negative_match}")
+#         print(f"[DEBUG] Exception match: {exception_match}")
+
+#         if negative_match and exception_match:
+#             return "Yes"
+
+#         if negative_match:
+#             negative_found = True
+#         elif positive_match:
+#             positive_found = True
+
+#         previous_clause_had_entity = entity_match
+
+#     if positive_found:
+#         return "Yes"
+
+#     if negative_found:
+#         return "No"
+
+#     return None
+
+
+import re
+
+CATALOGUE_SECTIONS = {
+    "facilities",
+    "amenities",
+    "wellness & recreation",
+    "additional services",
+}
+
+def classify_entity_availability(entity, context, chunks = None):
+    config = DOMAIN_ENTITY_REGISTRY.get(entity)
+    
+
+    if not config or not isinstance(context, str):
+        return None
+
+    keywords = config.get("keywords", [])
+    if not keywords:
+        return None
+    
+
+    # Entity aliases come from the registry; no entity is hardcoded here.
+    entity_pattern = re.compile(
+        r"(?<!\w)(?:"
+        + "|".join(
+            re.escape(keyword)
+            for keyword in sorted(keywords, key=len, reverse=True)
+        )
+        + r")(?!\w)",
+        re.IGNORECASE,
     )
 
-    if not entities:
+    catalogue_positive_found = False
+
+    for chunk in chunks or []:
+
+        if not isinstance(chunk, dict):
+            continue
+
+        text = chunk.get("text", "")
+        section = chunk["source"].get("section")
+
+        print("TEXT FOUND IN CLASSIFICATION :", text)
+        print("SECTION FOUND IN CLASSIFICATION:", section)
+
+        if not isinstance(text, str):
+            continue
+
+        if not isinstance(section, str):
+            continue
+
+        if section.strip().lower() not in CATALOGUE_SECTIONS:
+            continue
+
+        if entity_pattern.search(text):
+            
+            catalogue_positive_found = True
+            print(
+                "[CATALOGUE EVIDENCE]",
+                entity,
+                "SECTION:",
+                section,
+                "TEXT:",
+                text
+            )
+            break
+
+    # Split clauses that may describe different entities or conditions.
+    clauses = re.split(
+        r"\b(?:but|however|whereas|while)\b",
+        context,
+        flags=re.IGNORECASE,
+    )
+
+
+    positive_pattern = re.compile(
+        r"\b(?:"
+        r"is|are|was|were"
+        r"|\b(yoga\s+and\s+meditation\s+room)\b"
+        r")\s+(?:(?:currently|generally)\s+)?available\b"
+        r"|\b(?:offers?|provides?|includes?|features?)\b"
+        r"|\b(?:has|have)\b"
+        r"|\b(?:enabled|active|operational|working|accessible|"
+        r"complimentary|free)\b"
+        r"|\b(?:provided|offered|included)\b",
+        re.IGNORECASE,
+    )
+
+    negative_pattern = re.compile(
+        r"\b(?:"
+        r"not\s+available"
+        r"|unavailable"
+        r"|disabled"
+        r"|turned\s+off"
+        r"|closed"
+        r"|does\s+not\s+(?:offer|provide|include|feature|have)"
+        r"|do\s+not\s+(?:offer|provide|include|feature|have)"
+        r"|is\s+not\s+provided"
+        r"|are\s+not\s+provided"
+        r")\b",
+        re.IGNORECASE,
+    )
+
+    positive_found = False
+    negative_found = False
+    previous_clause_had_entity = False
+    on_request_pattern = re.compile(
+        r"\bon\s+request\b",
+       re.IGNORECASE,
+    )
+
+    for clause in clauses:
+        entity_match = bool(entity_pattern.search(clause))
+        # if entity_match:
+        #     print("HI HOW ARE YOU🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥")
+
+        refers_to_previous_entity = (
+            previous_clause_had_entity
+            and bool(re.search(r"\bit\b", clause, re.IGNORECASE))
+        )
+
+        if not (entity_match or refers_to_previous_entity):
+            previous_clause_had_entity = entity_match
+            # print("previous entity matched🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥:",previous_clause_had_entity)
+            continue
+
+        negative_match = bool(negative_pattern.search(clause))
+        exception_match = bool(
+            re.search(r"\bexcept\b", clause, re.IGNORECASE)
+        )
+
+        on_request_match = bool(
+            on_request_pattern.search(clause)
+        )
+
+        if entity_match and on_request_match:
+            positive_found = True
+            previous_clause_had_entity = entity_match
+            continue
+
+        if negative_match and exception_match:
+            return "Yes"
+
+        # Never let a negated verb such as "does not provide"
+        # count as positive evidence.
+        print("\n========== POSITIVE PATTERN DEBUG ==========")
+        print("ENTITY:", entity)
+        print("CONTEXT:", repr(context))
+        print("CLAUSE:", repr(clause))
+        print("ENTITY MATCH:", bool(entity_pattern.search(clause)))
+        print("POSITIVE MATCH:", positive_pattern.search(clause))
+        print("============================================")
+
+        positive_match = (
+            not negative_match
+            and bool(positive_pattern.search(clause))
+        )
+
+        if negative_match:
+            negative_found = True
+        elif positive_match:
+            positive_found = True
+
+        previous_clause_had_entity = entity_match
+
+    if catalogue_positive_found:
+            # print("HI NOT FOUND IN CATALOUGE 🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥")
+            positive_found = True
+
+    # Explicit positive evidence in another applicable clause
+    # can establish availability despite a restriction elsewhere.
+    if positive_found and negative_found:
+        restriction_pattern = re.compile(
+            r"\b(?:but|except|only|"
+            r"in\s+(?:guest\s+)?rooms?|"
+            r"for\s+(?:guest\s+)?rooms?)\b",
+            re.IGNORECASE,
+        )
+
+        if restriction_pattern.search(context):
+            return "Yes"
+
+        return None
+
+    
+
+    if not positive_found and not negative_found:
+        print("HI NO FOUND 🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥")
+    
+    if positive_found:
+        print("HI POSITIVE FOUND 🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥",positive_found)
+        return "Yes"
+
+    if negative_found:
         return "No"
+
+    return None
+
+
+
+
+# def extract_availability_condition(entity, chunks):
+#     config = DOMAIN_ENTITY_REGISTRY.get(entity)
+
+#     if not config or not isinstance(chunks, list):
+#         return None
+
+#     keywords = config.get("keywords", [])
+#     if not keywords:
+#         return None
+
+#     entity_pattern = re.compile(
+#         r"(?<!\w)(?:"
+#         + "|".join(
+#             re.escape(keyword)
+#             for keyword in sorted(keywords, key=len, reverse=True)
+#         )
+#         + r")(?!\w)",
+#         re.IGNORECASE,
+#     )
+
+#     condition_patterns = [
+#         (
+#             re.compile(r"\bon\s+request\b", re.IGNORECASE),
+#             "on request",
+#         ),
+#         (
+#             re.compile(
+#                 r"\b(?:free|complimentary|at no charge)\b",
+#                 re.IGNORECASE,
+#             ),
+#             "free of charge",
+#         ),
+#         (
+#             re.compile(r"\bfor guests only\b", re.IGNORECASE),
+#             "for guests only",
+#         ),
+#     ]
+
+#     for chunk in chunks:
+#         if not isinstance(chunk, dict):
+#             continue
+
+#         text = chunk.get("text", "")
+
+#         if not isinstance(text, str) or not entity_pattern.search(text):
+#             continue
+
+#         for pattern, condition in condition_patterns:
+#             if pattern.search(text):
+#                 return condition
+
+#     return None
+
+
+def extract_availability_evidence(entity, chunks):
+    config = DOMAIN_ENTITY_REGISTRY.get(entity)
+
+    if not config or not isinstance(chunks, list):
+        return None
+
+    keywords = config.get("keywords", [])
+    if not keywords:
+        return None
+
+    entity_pattern = re.compile(
+        r"(?<!\w)(?:"
+        + "|".join(
+            re.escape(keyword)
+            for keyword in sorted(keywords, key=len, reverse=True)
+        )
+        + r")(?!\w)",
+        re.IGNORECASE,
+    )
+
+    evidence = []
+
+    for chunk in chunks:
+        if not isinstance(chunk, dict):
+            continue
+
+        if chunk.get("used") is False:
+            continue
+
+        text = chunk.get("text", "")
+
+        if not isinstance(text, str):
+            continue
+
+        text = text.strip()
+
+        if not text: 
+            continue
+
+        # Skip standalone numbered section headings
+        if re.match(r"^\s*\d+\.\s+[^.!?]+\s*$", text):
+            continue
+
+        if not entity_pattern.search(text):
+            continue
+
+        if text not in evidence:
+            evidence.append(text)
+
+    return " ".join(evidence) if evidence else None
+
+
+# def classify_entity_availability(entity, context):
+#     config = DOMAIN_ENTITY_REGISTRY.get(entity)
+
+#     if not config or not isinstance(context, str):
+#         return None
+
+#     keywords = config.get("keywords", [])
+
+#     # Split contrasting clauses while preserving their order.
+#     clauses = re.split(
+#         r"\b(?:but|however|whereas|while)\b",
+#         context,
+#         flags=re.IGNORECASE,
+#     )
+
+#     positive_pattern = re.compile(
+#         r"\b(?:"
+#         r"is|are|was|were"
+#         r")\s+(?:currently\s+)?available\b"
+#         r"|\b(?:offers?|provides?)\b"
+#         r"|\b(?:free\s+)?(?:wi-fi|wifi|wireless\s+internet)"
+#         r"\s+(?:is\s+)?(?:provided|offered)\b"
+#         r"|\b(?:has|have)\s+(?:free\s+)?"
+#         r"(?:wi-fi|wifi|internet)\b",
+#         re.IGNORECASE,
+#     )
+
+#     negative_pattern = re.compile(
+#         r"\b(?:"
+#         r"is|are|was|were"
+#         r")\s+(?:not\s+available|unavailable)\b"
+#         r"|\b(?:does|do)\s+not\s+(?:offer|provide|have)\b"
+#         r"|\bwithout\b",
+#         re.IGNORECASE,
+#     )
+
+#     positive_found = False
+#     negative_found = False
+#     entity_seen = False
+
+#     for clause in clauses:
+#         entity_pattern = re.compile(
+#             r"(?<!\w)(?:"
+#             + "|".join(re.escape(k) for k in keywords)
+#             + r")(?!\w)",
+#             re.IGNORECASE,
+#         )
+
+#         has_entity = bool(entity_pattern.search(clause))
+
+#         # "It is available in the lobby" can refer to an entity
+#         # established in the preceding clause.
+#         refers_to_previous_entity = (
+#             entity_seen
+#             and bool(re.search(r"\bit\b", clause, re.IGNORECASE))
+#         )
+
+#         if has_entity:
+#             entity_seen = True
+
+#         if not (has_entity or refers_to_previous_entity):
+#             continue
+
+#         if positive_pattern.search(clause):
+#             positive_found = True
+
+#         if negative_pattern.search(clause):
+#             negative_found = True
+
+#     # Explicit positive evidence means available somewhere,
+#     # even if another clause describes a restriction.
+#     if positive_found:
+#         return "Yes"
+
+#     if negative_found:
+#         return "No"
+
+#     return None
+
+
+
+def detect_yes_no(question, chunks, entities):
+    if not entities:
+        return None
+
+    # for chunk in chunks:
+    #     print(chunk["source"].get("section"))
 
     entity = entities[0]
+    print("ENTITY DETECED INSIDE YESNO🧠 🧠 🧠 🧠 🧠 :",entity)
 
-    if not entity_has_evidence(
-        entity,
-        chunks
-    ):
-        return "No"
+    context_text = " ".join(
+        chunk.get("text", "")
+        for chunk in chunks
+        if isinstance(chunk, dict)
+        and isinstance(chunk.get("text", ""), str)
+        
+    )
 
-    if has_negation(
-        entity,
-        context_text
-    ):
-        return "No"
+    for chunk in chunks:
+        if "meeting room" in chunk.get("text","").lower():
+            print(chunk["source"].get("section"))
 
-    return "Yes"
+    # for chunk in chunks:
+    #     for item in chunk:
+    #         print(item)
+    #     print("SECTION FOUND IN DETECT YES NO:",chunk["source"].get("section"))
+
+    if not entity_has_evidence(entity, chunks):
+        return None
+
+    print("HI ANSHU , HOW ARE YOU, I AM YOUR BIGGEST FAN")
+
+    result = classify_entity_availability(entity, context_text, chunks = chunks)
+
+    print(f"[DEBUG] Entity: {entity}")
+    print(f"[DEBUG] Availability classification: {result}")
+
+    return result
+
+
+
+# def detect_yes_no(question, chunks, entities):
+#     print("\n========== DEBUG: detect_yes_no ==========")
+#     print(f"[DEBUG] Question: {question}")
+#     print(f"[DEBUG] Entities: {entities}")
+
+#     context_text = " ".join(
+#         c.get("text", "").lower()
+#         for c in chunks
+#         if isinstance(c, dict)
+#     )
+
+#     print(f"[DEBUG] Context: {context_text}")
+
+#     if not entities:
+#         print("[DEBUG] No entities found -> returning None")
+#         return None
+
+#     entity = entities[0]
+#     print(f"[DEBUG] Selected entity: {entity}")
+
+#     evidence = entity_has_evidence(entity, chunks)
+#     print(f"[DEBUG] entity_has_evidence: {evidence}")
+
+#     if not evidence:
+#         print("[DEBUG] No entity evidence -> returning None")
+#         return None
+
+#     negation = has_negation(entity, context_text)
+#     print(f"[DEBUG] has_negation: {negation}")
+
+#     if negation:
+#         print("[DEBUG] Negation detected -> returning No")
+#         return "No"
+
+#     print("[DEBUG] No negation detected -> returning Yes")
+#     return "Yes"
 
 
 
@@ -1077,33 +1764,82 @@ def build_time_map(chunks, question):
 
         # ----------------------------
         # ✅ CASE 4: GENERIC TIME (NO DAY) 
+        # # ----------------------------
+        # for match in re.finditer(
+        #     r'(\d{1,2}:\d{2}\s?(am|pm)?\s*(?:-|–|to)\s*\d{1,2}:\d{2}\s?(am|pm)?)',
+        #     t,
+        #     re.I
+        # ):
+        #     time = match.group(1)
+
+        #     # normalize
+        #     time = normalize_time_range(time)
+
+        #     # fix AM/PM casing
+        #     time = re.sub(r'\b(am|pm)\b', lambda x: x.group().upper(), time)
+
+        #     # ----------------------------
+        #     # 🔥 MAP TO ENTITY (CRITICAL)
+        #     # ----------------------------
+        #     entity = "general"
+
+        #     if "breakfast" in t:
+        #         entity = "breakfast"
+        #     elif "room service" in t:
+        #         entity = "room service"
+        #     elif "restaurant" in t:
+        #         entity = "restaurant"
+
+        #     time_map[entity] = time
+
+        
         # ----------------------------
-        for match in re.finditer(
-            r'(\d{1,2}:\d{2}\s?(am|pm)?\s*(?:-|–|to)\s*\d{1,2}:\d{2}\s?(am|pm)?)',
-            t,
+        # CASE 4: ENTITY-SPECIFIC TIME
+        # ----------------------------
+        time_pattern = re.compile(
+            r'(\d{1,2}:\d{2}\s?(?:am|pm)?\s*'
+            r'(?:-|–|to)\s*'
+            r'\d{1,2}:\d{2}\s?(?:am|pm)?)',
             re.I
-        ):
-            time = match.group(1)
+        )
 
-            # normalize
-            time = normalize_time_range(time)
+        for match in time_pattern.finditer(t):
+            raw_time = match.group(1)
 
-            # fix AM/PM casing
-            time = re.sub(r'\b(am|pm)\b', lambda x: x.group().upper(), time)
+            time = normalize_time_range(raw_time)
+            time = re.sub(
+                r'\b(am|pm)\b',
+                lambda x: x.group().upper(),
+                time,
+                flags=re.I
+            )
 
-            # ----------------------------
-            # 🔥 MAP TO ENTITY (CRITICAL)
-            # ----------------------------
-            entity = "general"
+            # Inspect text immediately before this time range.
+            prefix = t[max(0, match.start() - 100):match.start()]
 
-            if "breakfast" in t:
-                entity = "breakfast"
-            elif "room service" in t:
-                entity = "room service"
-            elif "restaurant" in t:
-                entity = "restaurant"
+            # Identify the nearest relevant service mentioned before it.
+            entity_patterns = [
+                ("room service", r'\broom\s+service\b'),
+                ("breakfast", r'\bbreakfast\b'),
+                ("restaurant", r'\brestaurant\b'),
+                ("coffee shop", r'\bcoffee\s+shop\b'),
+            ]
+
+            matches = []
+
+            for entity, pattern in entity_patterns:
+                for entity_match in re.finditer(pattern, prefix, re.I):
+                    matches.append(
+                        (entity_match.start(), entity)
+                    )
+
+            if matches:
+                entity = max(matches, key=lambda item: item[0])[1]
+            else:
+                entity = "general"
 
             time_map[entity] = time
+
 
         # # ----------------------------
         # # ✅ CASE 3: CLOSED (SAFE VERSION)
@@ -1155,36 +1891,101 @@ def handle_structured_query(question, used_chunks, all_chunks, query_type):
 
         q = question.lower()
 
-        # 🔥 ENTITY-BASED TIME (NEW)
-        for k, v in time_map.items():
-            if k in q:
-                return f"{k.title()} is available from {v}."
+        print("🌐 STRUCTURED QUESTION:", repr(question))
+        print("🌐 NORMALIZED QUESTION:", repr(q))
+        print("🌐 QUERY TYPE:", query_type)
 
-        # 🔥 specific day query
+        # # 🔥 ENTITY-BASED TIME (NEW)
+        # for k, v in time_map.items():
+        #     if k in q:
+        #         return f"⏰{k.title()} is available from {v}."
+
+        # # 🔥 specific day query
+        # for d in DAYS:
+        #     if d in q:
+        #         if d in time_map:
+        
+        #             val = time_map[d]
+
+        #             if val.lower().startswith(d):
+        #                 return val.capitalize()
+
+        #             return f"{d.capitalize()}: {val}"
+        #         else:
+        #             return f"No timing information available for {d.capitalize()}."
+
+        # # 🔥 general query → show all
+        
+        # valid_entries = {k: v for k, v in time_map.items() if v}
+
+        # if valid_entries:
+        #     # 🔥 OPTIONAL: fill missing Sunday
+        #     if len(time_map) >= 5 and "sunday" not in time_map:
+        #         time_map["sunday"] = "Closed"
+
+        #     # 🔥 FINAL FORMATTED OUTPUT HERE ONLY
+        #     return format_time_output(time_map)
+
+        
+        # ----------------------------
+        # ENTITY-BASED TIME
+        # ----------------------------
+        entity_aliases = {
+            "breakfast": ["breakfast"],
+            "room service": ["room service"],
+            "restaurant": ["restaurant", "dining"],
+            "coffee shop": ["coffee shop", "coffeehouse", "bakery"],
+        }
+
+        requested_entity = None
+
+        # Match the most specific entity mentioned in the question.
+        for entity, aliases in entity_aliases.items():
+            if any(alias in q for alias in aliases):
+                requested_entity = entity
+                break
+
+        print("🎯 REQUESTED ENTITY:", requested_entity)
+        print("🎯 TIME MAP:", time_map)
+
+        if requested_entity:
+            if requested_entity in time_map:
+                return (
+                    f"{requested_entity.title()} is available "
+                    f"from {time_map[requested_entity]}."
+                )
+
+            return (
+                f"The operating hours for {requested_entity} "
+                "are not specified in the available information."
+            )
+
+        # ----------------------------
+        # SPECIFIC DAY QUERY
+        # ----------------------------
         for d in DAYS:
             if d in q:
                 if d in time_map:
-        
                     val = time_map[d]
-
                     if val.lower().startswith(d):
                         return val.capitalize()
-
                     return f"{d.capitalize()}: {val}"
-                else:
-                    return f"No timing information available for {d.capitalize()}."
 
-        # 🔥 general query → show all
-        
-        valid_entries = {k: v for k, v in time_map.items() if v}
+                return (
+                    f"No timing information is available "
+                    f"for {d.capitalize()}."
+                )
+
+        # ----------------------------
+        # GENERAL TIMING QUERY
+        # ----------------------------
+        valid_entries = {
+            k: v for k, v in time_map.items() if v
+        }
 
         if valid_entries:
-            # 🔥 OPTIONAL: fill missing Sunday
-            if len(time_map) >= 5 and "sunday" not in time_map:
-                time_map["sunday"] = "Closed"
+            return format_time_output(valid_entries)
 
-            # 🔥 FINAL FORMATTED OUTPUT HERE ONLY
-            return format_time_output(time_map)
         
         if not valid_entries:
 
@@ -1213,56 +2014,143 @@ def handle_structured_query(question, used_chunks, all_chunks, query_type):
 
 STOPWORDS = {"the", "is", "are", "a", "an", "of", "to", "in", "and"}
 
-def is_answer_grounded(answer, used_chunks):
+# def is_answer_grounded(answer, used_chunks):
 
-    # 🔥 handle tuple answer
+#     # 🔥 handle tuple answer
+#     if isinstance(answer, tuple):
+#         answer = answer[0]
+
+#     if not isinstance(answer, str):
+#         return False
+
+#     # 🔥 normalize context
+#     context_parts = []
+
+#     for c in used_chunks:
+#         if isinstance(c, tuple):
+#             text = c[1]
+#         else:
+#             text = c.get("text", "")
+
+#         if text:
+#             context_parts.append(text.lower())
+
+#     context = " ".join(context_parts)
+
+#     # 🔥 extract words safely
+#     answer_words = [
+#         w for w in answer.lower().split()
+#         if w not in STOPWORDS and len(w) > 2
+#     ]
+
+#     if not answer_words:
+#         return False
+
+#     overlap = sum(1 for w in answer_words if w in context)
+
+#     ratio = overlap / len(answer_words)
+
+#     return ratio > 0.4
+
+
+def is_answer_grounded(answer, used_chunks):
     if isinstance(answer, tuple):
         answer = answer[0]
 
-    if not isinstance(answer, str):
+    if not isinstance(answer, str) or not answer.strip():
         return False
 
-    # 🔥 normalize context
     context_parts = []
 
-    for c in used_chunks:
-        if isinstance(c, tuple):
-            text = c[1]
+    for chunk in used_chunks:
+        if isinstance(chunk, tuple):
+            text = chunk[1] if len(chunk) > 1 else ""
+        elif isinstance(chunk, dict):
+            text = chunk.get("text", "")
         else:
-            text = c.get("text", "")
+            continue
 
-        if text:
+        if isinstance(text, str) and text.strip():
             context_parts.append(text.lower())
 
-    context = " ".join(context_parts)
+    if not context_parts:
+        return False
 
-    # 🔥 extract words safely
+    context_tokens = set(
+        re.findall(r"\b\w+\b", " ".join(context_parts))
+    )
+
     answer_words = [
-        w for w in answer.lower().split()
-        if w not in STOPWORDS and len(w) > 2
+        word
+        for word in re.findall(r"\b\w+\b", answer.lower())
+        if len(word) > 2 and word not in STOPWORDS
     ]
 
     if not answer_words:
         return False
 
-    overlap = sum(1 for w in answer_words if w in context)
+    matched = sum(
+        1 for word in answer_words
+        if word in context_tokens
+    )
 
-    ratio = overlap / len(answer_words)
+    return matched / len(answer_words) > 0.4
 
-    return ratio > 0.4
 
+
+# def is_query_answerable(question, used_chunks):
+
+#     q_words = set(question.lower().split())
+#     context = " ".join([
+#         c.get("text", "").lower()
+#         for c in used_chunks
+#     ])
+
+#     overlap = sum(1 for w in q_words if w in context)
+
+#     return overlap >= 2   # threshold
+
+import re
+
+ANSWERABILITY_STOPWORDS = {
+    "a", "an", "the", "is", "are", "was", "were",
+    "do", "does", "did", "can", "could", "will",
+    "would", "should", "what", "when", "where",
+    "which", "who", "how", "please", "me", "my",
+    "i", "we", "you", "your", "it", "this", "that",
+    "of", "for", "to", "in", "on", "at", "and",
+    "or", "with", "about", "tell", "show", "give",
+}
 
 def is_query_answerable(question, used_chunks):
+    if not used_chunks:
+        return False
 
-    q_words = set(question.lower().split())
-    context = " ".join([
-        c.get("text", "").lower()
+    context = " ".join(
+        c.get("text", "")
         for c in used_chunks
-    ])
+        if isinstance(c, dict)
+    ).lower()
 
-    overlap = sum(1 for w in q_words if w in context)
+    if not context.strip():
+        return False
 
-    return overlap >= 2   # threshold
+    question_tokens = {
+        token
+        for token in re.findall(r"\b\w+\b", question.lower())
+        if len(token) > 1 and token not in ANSWERABILITY_STOPWORDS
+    }
+
+    context_tokens = set(
+        re.findall(r"\b\w+\b", context)
+    )
+
+    if not question_tokens:
+        return True
+
+    overlap = question_tokens & context_tokens
+
+    return len(overlap) >= min(2, len(question_tokens))
 
 
 
@@ -1270,22 +2158,27 @@ def is_price_query(q):
     return any(w in q.lower() for w in ["price", "cost", "charge", "fee"])
 
 
-
 def validate_context(question, used_chunks):
-
-    context = " ".join([
+    context = " ".join(
         c.get("text", "").lower()
         for c in used_chunks
-    ])
+    )
 
-    # price query must have numbers
+    # Price query must contain a price-like value
     if is_price_query(question):
         if not re.search(r'\d+|\$', context):
             return False
 
-    # time query must have time pattern
+    # Time query must contain a recognizable time indicator
     if is_time_query(question):
-        if not re.search(r'\d{1,2}:\d{2}|closed|hours', context):
+        time_pattern = (
+            r'\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b'
+            r'|\b\d{1,2}:\d{2}\b'
+            r'|\bclosed\b'
+            r'|\bhours?\b'
+        )
+
+        if not re.search(time_pattern, context, re.IGNORECASE):
             return False
 
     return True
@@ -1310,6 +2203,59 @@ def validate_context(question, used_chunks):
 
 #     return text
 
+def is_time_answer_grounded(answer, used_chunks):
+    if not isinstance(answer, str) or not answer.strip():
+        return False
+
+    context = " ".join(
+        chunk.get("text", "")
+        for chunk in used_chunks
+        if isinstance(chunk, dict)
+    ).lower()
+
+    if not context.strip():
+        return False
+
+    time_pattern = (
+        r'\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b'
+        r'|\b\d{1,2}:\d{2}\b'
+        r'|\bclosed\b'
+    )
+
+    answer_times = re.findall(time_pattern, answer.lower(), re.IGNORECASE)
+    context_times = re.findall(time_pattern, context, re.IGNORECASE)
+
+    if not answer_times:
+        return False
+
+    return all(value in context_times for value in answer_times)
+
+
+
+def is_binary_answer_grounded(answer, used_chunks):
+    if not isinstance(answer, str) or not answer.strip():
+        return False
+
+    normalized = answer.strip().lower()
+
+    if not (
+        normalized.startswith("yes")
+        or normalized.startswith("no")
+    ):
+        return False
+
+    return is_answer_grounded(answer, used_chunks)
+
+
+
+
+def validation_fallback(question, used_chunks, meta):
+    answer, actions = fallback_response(question, used_chunks)
+
+    meta["actions"] = actions
+
+    return answer, {"grounded": False}, meta
+
 
 # ----------------------------
 # MAIN VALIDATE FUNCTION
@@ -1322,16 +2268,61 @@ def validate_answer(
     system_prompt,
     memory,
     query_type = None,
-    entities = None
+    entities = None,
+    list_chunks = None
 ):
     
     
+    is_list = query_type == "list"
+    is_binary = query_type == "binary"
+    is_time = query_type == "time"
+    is_feature = query_type == "feature"
+
+    print("QUERY TYPE INSIDE VALIDATOR🔥🔥🔥🔥🔥🔥🔥🔥:",query_type)
+
+    
+    # print("EXTRACTED TIME MAP🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥:")
+    # chunks = [
+    # {
+    #     "text": (
+    #         "wifi is available. "
+    #         "wifi is not available. "
+    #         "Multi-cuisine restaurant. "
+    #         "Wi-Fi is available, but parking is not available. "
+    #         "Wi-Fi is available in public areas only."
+    #     )
+    # }
+    # ]
+    # chunks = [
+    #     {
+    #         "text": "wifi is available."
+    #     }
+    # ]
+    # questions = [
+    #     "is wifi available?"
+    # ]
+
+    # # questions = [
+    # #     "What are the breakfast timings?",
+    # #     "What are the room service timings?",
+    # #     "What are the restaurant timings?",
+    # #     "What are the coffee shop timings?"
+    # # ]
+
+    # for question in questions:
+    #     answer = handle_structured_query(
+    #         question,
+    #         chunks,
+    #         chunks,
+    #         "binary"
+    #     )
+
+    #     print(f"\nQ: {question}")
+    #     print(f"A: {answer}")
+    
 
 
-
-
-
-
+    
 
 
 
@@ -1368,27 +2359,55 @@ def validate_answer(
     if query_type == "contact":
 
         print("⚡ 😡🤓😎CONTACT BYPASS VALIDATION")
+        for c in retrieval.get("chunks", []):
+            if "manager" in c["text"].lower():
+                print("MANAGER FOUUND:",c["text"])
+                print("TYPE:",c["source"])
 
-        contact_blocks = [
-            c for c in retrieval.get("chunks", [])
-            if isinstance(c.get("source"), dict)
-            and c["source"].get("type") == "contact"
-        ]
+        # contact_type = None
+        # for c in retrieval.get("chunks",[]):
+        #     if "contact" in c["source"].get("section"):
+        #         get_type = c["source"].get("section")
+        #         print(get_type)
+        #         contact_type = get_type
 
-        if not contact_blocks:
-            return "Contact information is not available.", {}, {}
+        # print(contact_type)
 
-        block = contact_blocks[0]
-        structured = block["source"].get("structured", [])
+
+        # contact_blocks = [
+        #     c for c in retrieval.get("chunks", [])
+        #     if isinstance(c.get("source"), dict)
+        #     and c["source"].get("section") == contact_type
+        # ]
+
+        # if not contact_blocks:
+        #     return "Contact information is not available.", {}, {}
+
+        # block = contact_blocks[0]
+        # print(block)
+
+        contacts = []
+        for i in list_chunks:
+            if "structured" in i:
+                for dictionaries in i.get("structured",[]):
+                    contact  = {}
+                    for key, value in dictionaries.items():
+                        contact[key.strip()] = value.strip()
+
+                    contacts.append(contact)
+        print(contacts)
+                        
+        
 
         q = question.lower()
 
         # -----------------------------
         # 🔥 ROLE-SPECIFIC MATCH
         # -----------------------------
-        for item in structured:
-            role = item["role"]
-            phone = item["phone"]
+        for item in contacts:
+            
+            role = item.get("role","")
+            phone = item.get("phone","")
 
             if role in q:
                 return f"{role.title()} contact number is {phone}.", {}, {}
@@ -1396,7 +2415,7 @@ def validate_answer(
         # -----------------------------
         # 🔥 GENERAL CONTACT
         # -----------------------------
-        numbers = [i["phone"] for i in structured]
+        numbers = [item["phone"] for item in contacts if item.get("phone")]
 
         return "You can contact at: " + ", ".join(numbers), {}, {}
 
@@ -1412,6 +2431,7 @@ def validate_answer(
     used_chunks = []
 
     for c in retrieval["chunks"]:
+        #print("SECTION IN RETRIEVAL CHUNKS🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥",c.get("section"))
 
         score = c.get("score", 1.0)   # default score
         text = c.get("text", "")
@@ -1453,7 +2473,7 @@ def validate_answer(
     # CONTEXT OPTIMIZATION
     # ----------------------------
 
-    is_list = is_list_query(question)
+    #is_list = is_list_query(question)
 
     sentences = extract_relevant_sentences(question, used_chunks)
 
@@ -1465,27 +2485,27 @@ def validate_answer(
 
     
 
-    is_list = is_list_query(question)
-    is_binary = is_binary_query(question)
-    is_time = is_time_query(question)
-    is_feature = is_feature_query(question)
+    # is_list = is_list_query(question)
+    # is_binary = is_binary_query(question)
+    # is_time = is_time_query(question)
+    # is_feature = is_feature_query(question)
 
-    if is_binary_query(question):
-        query_type = "binary"
+    # if is_binary_query(question):
+    #     query_type = "binary"
 
-    elif is_time_query(question):
-        query_type = "time"
+    # elif is_time_query(question):
+    #     query_type = "time"
 
-    elif is_list_query(question):
-        query_type = "list"
+    # elif is_list_query(question):
+    #     query_type = "list"
 
-    elif is_feature_query(question):
-            query_type = "feature"   # 🔥 NEW
-            print("🔥 QUERY TYPE IN VALIDATE:", query_type)
+    # elif is_feature_query(question):
+    #         query_type = "feature"   # 🔥 NEW
+    #         print("🔥 QUERY TYPE IN VALIDATE:", query_type)
 
 
-    else:
-        query_type = "general"
+    # else:
+    #     query_type = "general"
 
     # ----------------------------
     # STRUCTURED
@@ -1511,68 +2531,236 @@ def validate_answer(
 
     # ----------------------------
     # BINARY
-    # ----------------------------
-    if is_binary:
+    # # # ----------------------------
 
-        print("=" * 70)
-        print("BINARY RESPONSE DEBUG")
-        print("entities:", entities)
-        print("entities type:", type(entities))
-        yn = detect_yes_no(question, used_chunks, entities)
-
-        print("yn:", yn)
-        print("yn type:", type(yn))
-
-        print("=" * 70)
-
-        if yn:
-            entity = entities[0] if entities else "it"
-
-            config = DOMAIN_ENTITY_REGISTRY.get(entity)
-
-            if config:
-                display_name = config.get("display_name", entity)
-            else:
-                display_name = entity
-
-
-            if yn == "Yes":
-                answer = f"Yes, {display_name} is available."
-            else:
-                answer = f"No, {display_name} is not available."
-
-            print("answer:", answer)
-            print("answer type:", type(answer))
     
-            meta["grounded"] = True
+    # # BINARY
+    # # ----------------------------
+
+    
+    # if is_binary:
+    #     yn = detect_yes_no(question, used_chunks, entities)
+
+        
+    #     if yn in ("Yes", "No"):
+    #         entity = entities[0] if entities else "it"
+    #         config = DOMAIN_ENTITY_REGISTRY.get(entity)
+
+    #         display_name = (
+    #             config.get("display_name", entity)
+    #             if config
+    #             else entity
+    #         )
+
+    #         if yn == "Yes":
+    #             evidence = extract_availability_evidence(
+    #             entity,
+    #             used_chunks,
+    #         )
+
+    #         if evidence:
+    #             answer = (
+    #                 f"Yes. The hotel information states: {evidence}"
+    #             )
+    #         else:
+    #             # Do not construct a confident answer without
+    #             # supporting source text.
+    #             answer, actions = fallback_response(
+    #                 question,
+    #                 used_chunks,
+    #             )
+    #             meta["actions"] = actions
+    #             meta["grounded"] = False
+
+    #             return answer, {"grounded": False}, meta
+
+    #     else:
+    #         answer = f"No, {display_name} is not available."
+
+    #     meta["grounded"] = True
+
+    #     return answer, {"grounded": True}, meta
+
+
+        # if yn in ("Yes", "No"):
+        #     entity = entities[0] if entities else "it"
+        #     config = DOMAIN_ENTITY_REGISTRY.get(entity)
+
+        #     display_name = (
+        #         config.get("display_name", entity)
+        #         if config
+        #         else entity
+        #     )
+
+        #     if yn == "Yes":
+        #         condition = extract_availability_condition(
+        #             entity,
+        #             used_chunks,
+        #         )
+
+        #         if condition:
+        #             answer = (
+        #             f"Yes, {display_name} is available {condition}."
+        #         )
+        #         else:
+        #             answer = f"Yes, {display_name} is available."
+        #     else:
+        #         answer = f"No, {display_name} is not available."
+
+        #     meta["grounded"] = True
+
+        #     return answer, {"grounded": True}, meta
+
+        # # Unknown: do not convert missing or ambiguous evidence
+        # # into a confident binary answer.
+        # answer, actions = fallback_response(question, used_chunks)
+        # meta["actions"] = actions
+        # meta["grounded"] = False
+
+        # return answer, {"grounded": False}, meta
+
+    
+
+    # if is_binary:
+
+    #     print("=" * 70)
+    #     print("BINARY RESPONSE DEBUG")
+    #     print("entities:", entities)
+    #     print("entities type:", type(entities))
+    #     yn = detect_yes_no(question, used_chunks, entities)
+
+    #     print("yn:", yn)
+    #     print("yn type:", type(yn))
+
+    #     print("=" * 70)
+
+    #     if yn:
+    #         entity = entities[0] if entities else "it"
+
+    #         config = DOMAIN_ENTITY_REGISTRY.get(entity)
+
+    #         if config:
+    #             display_name = config.get("display_name", entity)
+    #         else:
+    #             display_name = entity
+
+
+    #         if yn == "Yes":
+    #             answer = f"Yes, {display_name} is available."
+    #         else:
+    #             answer = f"No, {display_name} is not available."
+
+    #         print("answer:", answer)
+    #         print("answer type:", type(answer))
+    
+    #         meta["grounded"] = True
             
-            print("meta:", meta)
-            print("meta types:", {
-                k: type(v)
-                for k, v in meta.items()
-            })
+    #         print("meta:", meta)
+    #         print("meta types:", {
+    #             k: type(v)
+    #             for k, v in meta.items()
+    #         })
 
-            result = (answer, {"grounded": True}, meta)
+    #         result = (answer, {"grounded": True}, meta)
 
-            print("=" * 70)
-            print("FINAL VALIDATION RETURN")
-            print("result:", result)
-            print("result type:", type(result))
-            print("element types:", [type(x) for x in result])
-            print("=" * 70)
+    #         print("=" * 70)
+    #         print("FINAL VALIDATION RETURN")
+    #         print("result:", result)
+    #         print("result type:", type(result))
+    #         print("element types:", [type(x) for x in result])
+    #         print("=" * 70)
 
-            return result
+    #         return result
 
             #return answer, {"grounded": True}, meta
 
+    for chunk in used_chunks:
+            if "conference and meeting rooms" in chunk.get("text", "").lower():
+                print("Hi, HERE IS THE RESULT ANSHU🔥🔥🔥🔥🔥:", repr(chunk["text"]))
+                print(chunk["source"].get("section"))
+            
+             
+            
             
 
             
+    
+    if is_binary:
+        yn = detect_yes_no(question, used_chunks, entities)
+
+        print("WHETHER VALIDATOR DETECTED YES OR NO🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥:", yn)
+
+        # Initialize shared values before branching.
+        entity = entities[0] if entities else "it"
+        config = DOMAIN_ENTITY_REGISTRY.get(entity)
+
+        display_name = (
+            config.get("display_name", entity)
+            if config
+            else entity
+        )
+
+        if yn == "Yes":
+            evidence = extract_availability_evidence(
+                entity,
+                used_chunks,
+            )
+
+            if evidence:
+                answer = (
+                    f"Yes. The hotel information states: {evidence}"
+                )
+                meta["grounded"] = True
+                return answer, {"grounded": True}, meta
+
+            # A positive classification without supporting text
+            # must not produce a confident answer.
+            answer, actions = fallback_response(
+                question,
+                used_chunks,
+            )
+            meta["actions"] = actions
+            meta["grounded"] = False
+
+            return answer, {"grounded": False}, meta
+
         
+        if yn == "No":
+            evidence = extract_availability_evidence(
+                entity,
+                used_chunks,
+            )
+
+            if evidence:
+                answer = (
+                    f"No. The hotel information states: {evidence}"
+                )
+                meta["grounded"] = True
+
+                return answer, {"grounded": True}, meta
+
+            # Never claim a grounded negative without supporting evidence.
+            answer, actions = fallback_response(
+                question,
+                used_chunks,
+            )
+            meta["actions"] = actions
+            meta["grounded"] = False
+
+            return answer, {"grounded": False}, meta
+
+
+        # Unknown or conflicting evidence.
+        answer, actions = fallback_response(question, used_chunks)
+        meta["actions"] = actions
+        meta["grounded"] = False
+
+        return answer, {"grounded": False}, meta
+
     
     
 
-        
+    print("QUERY TYPE✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅:",query_type)
     # 🔥 FEATURE QUERY BOOST
     if query_type == "feature":
         for c in used_chunks:
@@ -1580,7 +2768,9 @@ def validate_answer(
 
             if any(word in text for word in question.lower().split()):
                 structured_answer = text   # ✅ SET
+                print("STRUCURED ANSWER✅✅✅✅✅✅✅✅:",structured_answer)
                 break
+            return validation_fallback(question, used_chunks, meta)
 
     
 
@@ -1624,6 +2814,9 @@ def validate_answer(
                 formatted += f"• {i}\n"
 
             return formatted.strip(), {"grounded": True}, meta
+
+
+    
         
 
     print("\n📥 USED CHUNKS IN VALIDATE:")
@@ -1640,22 +2833,20 @@ def validate_answer(
         for c in used_chunks
     ])
 
-    if not is_query_answerable(question, used_chunks):
-        #return fallback_response(question, used_chunks), {"grounded": False}, meta
-        answer, actions = fallback_response(question, used_chunks)
 
-        meta["actions"] = actions   # 🔥 inject here
+    # ----------------------------
+    # PRE-GENERATION VALIDATION
+    # ----------------------------
 
-        return answer, {"grounded": False}, meta
 
-    if is_price_query(question):
-        if not re.search(r'\d+|\$', context):
-            #return fallback_response(question, used_chunks), {"grounded": False}, meta
-            answer, actions = fallback_response(question, used_chunks)
 
-            meta["actions"] = actions   # 🔥 inject here
+    if query_type not in ["feature", "binary", "contact"]:
+    
+            if not is_query_answerable(question, used_chunks):
+                return validation_fallback(question, used_chunks, meta)
 
-            return answer, {"grounded": False}, meta
+    if not validate_context(question, used_chunks):
+        return validation_fallback(question, used_chunks, meta)
 
 
 
@@ -1677,48 +2868,53 @@ def validate_answer(
 
     answer = remove_repetition(answer)
 
-    if query_type not in ["binary", "time", "feature", "contact"]:
 
-        if not is_answer_grounded(answer, used_chunks):
-            end = time.time()
-            meta["latency"]["total_sec"] = round(end - start_time, 3)
+    # ----------------------------
+    # Post-GENERATION VALIDATION
+    # # ----------------------------
+    # if query_type not in ["binary", "time", "feature", "contact"]:
+    #     if not is_answer_grounded(answer, used_chunks):
+    #         end = time.time()
+    #         meta["latency"]["total_sec"] = round(
+    #             end - start_time, 3
+    #         )
 
-            #return fallback_response(question, used_chunks), {"grounded": False}, meta
-            answer, actions = fallback_response(question, used_chunks)
+    #         return validation_fallback(question, used_chunks, meta)
 
-            meta["actions"] = actions   # 🔥 inject here
+    
+    # ----------------------------
+    # POST-GENERATION VALIDATION
+    # ----------------------------
 
-            return answer, {"grounded": False}, meta
+    if query_type == "time":
+        grounded = is_time_answer_grounded(answer, used_chunks)
+
+    elif query_type == "binary":
+        grounded = is_binary_answer_grounded(answer, used_chunks)
+
+    elif query_type not in ["feature", "contact"]:
+        grounded = is_answer_grounded(answer, used_chunks)
+
+    else:
+        grounded = None  # Specialized handler; unchanged for now.
+
+    if grounded is False:
+        end = time.time()
+        meta["latency"]["total_sec"] = round(
+            end - start_time, 3
+        )
+        return validation_fallback(question, used_chunks, meta)
+
+
+      
+
+    
+
+    
+
         
 
-    if not validate_context(question, used_chunks):
-        #return fallback_response(question, used_chunks), {"grounded": False}, meta
-        answer, actions = fallback_response(question, used_chunks)
-
-        meta["actions"] = actions   # 🔥 inject here
-
-        return answer, {"grounded": False}, meta
     
-    if query_type not in ["feature", "binary", "contact"]:
-    
-        if not is_query_answerable(question, used_chunks):
-            print("❌ FALLBACK: is_query_answerable")
-            #return fallback_response(question, used_chunks), {"grounded": False}, meta
-            answer, actions = fallback_response(question, used_chunks)
-
-            meta["actions"] = actions   # 🔥 inject here
-
-            return answer, {"grounded": False}, meta
-
-        if not validate_context(question, used_chunks):
-            print("❌ FALLBACK: validate_context")
-            #return fallback_response(question, used_chunks), {"grounded": False}, meta
-            answer, actions = fallback_response(question, used_chunks)
-
-            meta["actions"] = actions   # 🔥 inject here
-
-            return answer, {"grounded": False}, meta
-
 
     # ----------------------------
     # POST FORMATTING
@@ -1730,14 +2926,6 @@ def validate_answer(
             answer = formatted
 
 
-    # print("\n🔥 USED CHUNKS BEFORE CLEANING:")
-    # for c in used_chunks:
-    #     print(c[1][:100])
-
-    # print("\n🔥 AFTER CLEANING:")
-    # for c in optimized_chunks:
-    #     print(c[1][:100])
-
     
 
 
@@ -1745,7 +2933,7 @@ def validate_answer(
     answer = answer.strip()
 
     # 🔥 APPLY FORMAT HERE
-    if is_time_query(question):
+    if is_time:
         answer = format_time_output(answer)
 
     

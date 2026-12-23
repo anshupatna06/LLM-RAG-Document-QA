@@ -4,7 +4,7 @@ def detect_entity(query):
 
     entity_map = {
         "breakfast": ["breakfast"],
-        "parking": ["parking"],
+        "parking": ["parking", "car parking"],
         "wifi": ["wifi", "internet"],
         "checkin": ["check-in", "check in"],
         "room": ["room"],

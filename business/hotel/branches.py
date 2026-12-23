@@ -1,8 +1,8 @@
 HOTEL_BRANCHES = {
 
-    "kanhaiya": [
+    "Gardenia Spa & Resort": [
         {
-            "name": "Kanhaiya Deluxe",
+            "name": "Gardenia Spa & Resort",
 
             "location": "Rishikesh",
 
@@ -18,9 +18,9 @@ HOTEL_BRANCHES = {
         } 
     ],
 
-    "taj": [
+    "Gardenia Spa & Resort": [
             {
-                "name": "Taj Deluxe",
+                "name": "Gardenia Spa & Resort",
     
                 "location": "Rishikesh",
     
@@ -36,7 +36,7 @@ HOTEL_BRANCHES = {
             },
 
             {
-                            "name": "Taj Deluxe",
+                            "name": "Gardenia Spa & Resort",
                 
                             "location": "Rishikesh",
                 
@@ -52,7 +52,7 @@ HOTEL_BRANCHES = {
                         },
 
             {
-                            "name": "Taj Deluxe",
+                            "name": "Gardenia Spa & Resort",
                 
                             "location": "Rishikesh",
                 

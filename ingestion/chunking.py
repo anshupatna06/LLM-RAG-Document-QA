@@ -643,6 +643,7 @@ def extract_bullet_lists(text):
 
             items = extract_contact_items(lines, i)
             parsed_items = parse_contact_items(items)
+            print("🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥",parsed_items)
 
             if items:
                 blocks.append({
@@ -937,14 +938,14 @@ def process_documents(documents, business_id):
         #         print("🏊🏊🏊 SWIMMING POOL SURVIVED SECTION SPLIT")
 
 
-        print("\n========== SECTION → FINE CONTEXT DEBUG ==========")
+        # print("\n========== SECTION → FINE CONTEXT DEBUG ==========")
 
-        for section_text in sections:
+        # for section_text in sections:
 
-            section_name = detect_section(section_text)
+        #     section_name = detect_section(section_text)
 
-            print("\nSECTION:", repr(section_name))
-            print("TEXT:", repr(section_text[:200]))
+        #     print("\nSECTION:", repr(section_name))
+        #     print("TEXT:", repr(section_text[:200]))
 
         
 
@@ -961,31 +962,31 @@ def process_documents(documents, business_id):
             #         "swimming" in sec.lower()
             #         or "pool" in sec.lower()
             #     ):
-            #         print("🏊 FOUND IN SENTENCE:", i)
-            #         print(repr(sec))
+        #     #         print("🏊 FOUND IN SENTENCE:", i)
+        #     #         print(repr(sec))
 
 
-        print("☠️☠️☠️☠️☠️☠️☠️☠️")
-        print(
-            resolve_entity_from_text(
-                    "Indoor swimming pool",
-                    DOMAIN_ENTITY_REGISTRY
-                )
-            )
+        # print("☠️☠️☠️☠️☠️☠️☠️☠️")
+        # print(
+        #     resolve_entity_from_text(
+        #             "Indoor swimming pool",
+        #             DOMAIN_ENTITY_REGISTRY
+        #         )
+        #     )
         
-        print(
-                resolve_entity_from_text(
-                    "Laundry and dry cleaning",
-                    DOMAIN_ENTITY_REGISTRY
-                )
-            )
+        # print(
+        #         resolve_entity_from_text(
+        #             "Laundry and dry cleaning",
+        #             DOMAIN_ENTITY_REGISTRY
+        #         )
+        #     )
         
-        print(
-                resolve_entity_from_text(
-                    "Room service available from 6:00 AM - 11:00 PM",
-                    DOMAIN_ENTITY_REGISTRY
-                )
-            )
+        # print(
+        #         resolve_entity_from_text(
+        #             "Room service available from 6:00 AM - 11:00 PM",
+        #             DOMAIN_ENTITY_REGISTRY
+        #         )
+        #     )
 
         for sec in sections:
 
@@ -1138,26 +1139,26 @@ def process_documents(documents, business_id):
                     "section": section
                 }
 
-                print("\n" + "=" * 70)
-                print("🧩 CREATING FINE CHUNK")
-                print("=" * 70)
-                print("INPUT LINE :", repr(line))
-                print("CHUNK TEXT :", repr(chunk["text"]))
-                print("SECTION    :", repr(chunk["section"]))
+                # print("\n" + "=" * 70)
+                # print("🧩 CREATING FINE CHUNK")
+                # print("=" * 70)
+                # print("INPUT LINE :", repr(line))
+                # print("CHUNK TEXT :", repr(chunk["text"]))
+                # print("SECTION    :", repr(chunk["section"]))
 
                 fine_chunks.append(chunk)
 
-                if (
-                    "laundry" in line.lower()
-                    or "swimming pool" in line.lower()
-                    or "room service" in line.lower()
-                ):
-                    print(
-                        "🎯 FINE CHUNK SECTION:",
-                        repr(line),
-                        "→",
-                        repr(section)
-                    )
+                # if (
+                #     "laundry" in line.lower()
+                #     or "swimming pool" in line.lower()
+                #     or "room service" in line.lower()
+                # ):
+                #     print(
+                #         "🎯 FINE CHUNK SECTION:",
+                #         repr(line),
+                #         "→",
+                #         repr(section)
+                #     )
         
                             
         
@@ -1190,6 +1191,12 @@ def process_documents(documents, business_id):
     print("\n===== SEARCHING FOR LAUNDRY IN FINE CHUNKS =====")
             
     found = False
+
+    for chunk in fine_chunks:
+        if "yoga" in chunk.get("text").lower():
+            print("TEXT:", chunk.get("text"))
+            print("SECTION",chunk.get("section"))
+            print("METADATA", chunk)
             
     for chunk in fine_chunks:
         if "laundry" in chunk["text"].lower():
@@ -1251,7 +1258,8 @@ def process_documents(documents, business_id):
             print({
                 "text": c["text"],
                 "section": c["section"]
-            })    
+            })
+
             
     return fine_chunks, coarse_chunks, list_chunks, entity_section_map
 

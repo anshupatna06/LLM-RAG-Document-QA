@@ -12,7 +12,7 @@ from agent.tools.suggest import generate_suggestions
 
 from business.business_config import get_business_config
 #from agent.utils.intent import detect_intent
-from agent.utils.query_classifier import is_time_query, detect_route_intent, detect_domain_entities, is_binary_query, is_feature_query, detect_query_type, is_contact_query, INTENT_REGISTRIES
+from agent.utils.query_classifier import is_time_query, extract_room_number, detect_route_intent, detect_domain_entities, is_binary_query, is_feature_query, detect_query_type, is_contact_query, INTENT_REGISTRIES
 # from rag_core import normalize_sub_query
 
 from agent.utils.normalizer import normalize_local_query
@@ -557,12 +557,37 @@ class AgentExecutor:
 
         
         translated_query = normalize_speech_query(translated_query)
-        route = detect_query_type(
-            translated_query,  # after to_english
-            original_query=original_user_query,  # ⚠️ IMPORTANT
-            force_binary=force_binary,
-            list_chunks=self.index.get("list_chunks", [])
+        print("🔍 NORMALIZED REPR:", repr(translated_query))
+
+        print("🔍 ORIGINAL REPR:", repr(original_user_query))
+        print("🔍 TRANSLATED REPR:", repr(translated_query))
+        print(
+            "🔍 FINAL PROCESSING QUERY:",
+            repr(translated_query)
         )
+
+
+        # ------------------------------------------
+        # ACTION ROUTE HAS PRIORITY
+        # ------------------------------------------
+
+        is_action = is_hotel_action_query(
+            translated_query
+        )
+
+        print("⚡ IS ACTION:", is_action)
+
+        if is_action:
+            route = "action"
+
+
+        else:
+            route = detect_query_type(
+                translated_query,  # after to_english
+                original_query=original_user_query,  # ⚠️ IMPORTANT
+                force_binary=force_binary,
+                list_chunks=self.index.get("list_chunks", [])
+            )
 
         print("ROUTE TYPE:", type(route))
         print("ROUTE VALUE:", route)
@@ -571,15 +596,32 @@ class AgentExecutor:
 
             print("⚡ ACTION ROUTE")
 
+            room_number = extract_room_number(
+                original_user_query
+            )
+
+            if not room_number:
+
+                room_number = extract_room_number(
+                    translated_query
+                )
+
+            print("🏨 EXTRACTED ROOM NUMBER:", room_number)
+
+            actions = generate_hotel_actions(
+                                    translated_query,
+                                    "action",
+                                    room_number = room_number
+                                )
+
             return {
                 "answer":
                 "✅ Your request has been prepared. Reception or housekeeping will assist you shortly.",
 
-                "actions":
-                    generate_hotel_actions(
-                        translated_query,
-                        "action"
-                    ),
+                "actions": actions,
+
+                "room_number": room_number,
+                "room_number_required": room_number is None,
 
                 "contact": {
                     "phone":
@@ -595,8 +637,12 @@ class AgentExecutor:
 
 
         print("🧠 EXECUTOR QUERY TYPE:", route)
-        print("ACTION CHECK:", query)
-        print("IS ACTION:", is_hotel_action_query(query))
+        # print("ACTION CHECK:", query)
+        # print("IS ACTION:", is_hotel_action_query(query))
+
+        is_action = is_hotel_action_query(translated_query)
+        print("ACTION CHECK:", repr(translated_query))
+        print("IS ACTION:", is_action)
 
         #intent = detect_time_intent(translated_query)
         #registry = INTENT_REGISTRIES[route]
@@ -656,13 +702,14 @@ class AgentExecutor:
                 entities = entities   # 🔥 ADD THIS
             )
 
+
             retrieval_route = route  # since we passed it
 
             if retrieval_route != route:
                 print("⚠️ ROUTE MISMATCH:", route, retrieval_route)
 
 
-            intent = retrieval.get("intent")
+            #intent = retrieval.get("intent")
 
             if (
                 intent is not None
@@ -686,10 +733,11 @@ class AgentExecutor:
                 memory.config["system_prompt"],
                 memory,
                 query_type = route,
-                entities = entities
+                entities = entities,
+                list_chunks = self.index.get("list_chunks",[])
             )
 
-
+            #print("CONTACT INFORMATION INSIDE EXECUTOR😡🤓😎😡🤓😎😡🤓😎😡🤓😎😡🤓😎:",answer_part)
             print("=" * 70)
             print("AFTER VALIDATE")
             print("answer:", answer)
@@ -706,8 +754,10 @@ class AgentExecutor:
             if answer_part:
                 if isinstance(answer_part, dict):
                     answers.append(str(answer_part.get("answer", "")))
+                    print("😡🤓😎😡🤓😎😡🤓😎😡🤓😎😡🤓😎😡🤓😎😡🤓😎", answer)
                 else:
                     answers.append(str(answer_part))  #Add a label automatically
+                    print("😡🤓😎😡🤓😎😡🤓😎😡🤓😎😡🤓😎😡🤓😎😡🤓😎😡🤓😎", answers)
 
             if not answer_part:
 
@@ -724,6 +774,7 @@ class AgentExecutor:
         # combine answers from all sub-queries
         #final_answer = "\n\n".join(answers)
         final_answer = combine_multi_answers(answers)
+        print("FINAL ANSWER",final_answer)
 
         clean_sources = []
 
@@ -734,12 +785,14 @@ class AgentExecutor:
             else:
                 clean_sources.append(s)
 
+        print("Final ANSWER",final_answer)
         retrieval = {
             "chunks": all_retrieved_chunks,
             "used_chunks": sum(1 for c in all_retrieved_chunks if c.get("used", True)),
             "retrieved_chunks": len(all_retrieved_chunks),
             "sources": list(set(clean_sources))
         }
+        print("Final ANSWER after retrieval",final_answer,[])
 
         print("Retrieval time:", time.time() - t1)
         print("Sub queries:", sub_queries)
@@ -768,42 +821,52 @@ class AgentExecutor:
         print("🧠 IS HINDI:", is_hindi_query)
         print("BUSINESS ID:", business_id)
         print("AVAILABLE CONFIG KEYS:", HOTEL_CONFIG.keys())
-        # --------------------------------------------------
+        # # --------------------------------------------------
         # STEP 3 — PLANNER DECISION
         # --------------------------------------------------
+        print("Final ANSWER before memeory:",final_answer,[])
         decision = plan(memory)
         memory.log("decision", decision)
+        print("Final ANSWER",final_answer)
 
         # --------------------------------------------------
         # CLARIFY
-        # --------------------------------------------------
-        print("✅ RETURNING RESULT")
-        if decision == "CLARIFY":
-            memory.log("clarify", "Asking user clarification")
-            return clarify(memory, retrieval, start)
+        # # --------------------------------------------------
+        # print("✅ RETURNING RESULT")
+        # if decision == "CLARIFY":
+        #     memory.log("clarify", "Asking user clarification")
+        #     return clarify(memory, retrieval, start)
 
-        # --------------------------------------------------
-        # REFUSE
-        # --------------------------------------------------
-        print("✅ RETURNING RESULT")
-        if decision == "REFUSE":
-            return refuse(memory, retrieval, start)
+        # print("final answer after calrification:",final_answer)
 
-        # --------------------------------------------------
-        # OPTIONAL SUMMARIZATION
-        # --------------------------------------------------
-        if decision == "SUMMARIZE":
+        # # --------------------------------------------------
+        # # REFUSE
+        # # --------------------------------------------------
+        # print("✅ RETURNING RESULT")
+        # if decision == "REFUSE":
+        #     return refuse(memory, retrieval, start)
 
-            retrieval = summarize_chunks(
-                memory,
-                retrieval,
-                self.pipeline
-            )
+        # print("final answer after refusal:",final_answer)
 
-        # --------------------------------------------------
+        # # --------------------------------------------------
+        # # OPTIONAL SUMMARIZATION
+        # # --------------------------------------------------
+        # if decision == "SUMMARIZE":
+
+        #     retrieval = summarize_chunks(
+        #         memory,
+        #         retrieval,
+        #         self.pipeline
+        #     )
+
+        # print("final answer after summarize:",final_answer)
+
+        # # --------------------------------------------------
         # STEP 4 — ANSWER
         # --------------------------------------------------
+        print("Final ANSWER before time start:",final_answer)
         t2 = time.time()
+        print("Final ANSWER after time start:",final_answer)
 
         # answer, metrics, performance = validate_answer(
         #     query,
@@ -842,10 +905,13 @@ class AgentExecutor:
         # 🔥 normalize final_answer
         meta = {}
 
+        print("Final ANSWER",final_answer,[])
         if isinstance(final_answer, tuple):
             answer_text, meta = final_answer
         else:
             answer_text = final_answer
+
+        print("ANSWER IN ANSWER_TEXT",answer_text)
 
         if is_hindi_query:
             print("🔄 TRANSLATING RESPONSE TO HINDI")

@@ -190,13 +190,13 @@ class DocumentState:
         print("\nFINE BM25 TARGET CHECK:")
 
         for i, c in enumerate(fine_bm25.chunks):
-            if "laundry" in c["text"].lower():
+            if "parking" in c["text"].lower():
                 print("FOUND IN FINE BM25:", i, repr(c["text"]))
 
         print("\nCOARSE BM25 TARGET CHECK:")
 
         for i, c in enumerate(coarse_bm25.chunks):
-            if "laundry" in c["text"].lower():
+            if "parking" in c["text"].lower():
                 print("FOUND IN COARSE BM25:", i, repr(c["text"]))
 
         # -------------------------

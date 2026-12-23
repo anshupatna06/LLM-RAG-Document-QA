@@ -23,4 +23,4 @@ def detect_business(question):
     if any(k in q for k in restaurant_keywords):
         return "restaurant"
 
-    return "hotel"
+    return "Hotel"
