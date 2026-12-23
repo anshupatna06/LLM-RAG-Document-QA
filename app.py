@@ -109,9 +109,6 @@ def sanitize_for_json(obj):
 
 
 
-from dotenv import load_dotenv
-
-load_dotenv()
 
 
 
