@@ -1,7 +1,7 @@
 // src/services/authService.js
 
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000"
+  import.meta.env.VITE_API_BASE_URL || "https://llm-rag-document-qa-3.onrender.com"
 ).replace(/\/+$/, "");
 
 export class AuthServiceError extends Error {
