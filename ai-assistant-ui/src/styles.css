@@ -5386,3 +5386,262 @@ input{
     overflow-wrap: anywhere;
   }
 }
+
+
+/* =========================================
+   OPERATIONS SHELL — RESPONSIVE NAVIGATION
+========================================= */
+
+/* Mobile menu button is hidden on desktop */
+.ops-mobile-menu-button {
+  display: none;
+}
+
+/* Use the dynamic viewport on mobile browsers */
+.ops-shell {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 0;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.ops-main-column {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.ops-main-content {
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+
+/* =========================================
+   TABLET AND MOBILE NAVIGATION DRAWER
+========================================= */
+
+@media (max-width: 768px) {
+
+  /* The sidebar becomes an off-canvas drawer */
+  .ops-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+
+    width: min(290px, 86vw);
+    min-width: 0;
+    max-width: 86vw;
+
+    height: 100vh;
+    height: 100dvh;
+
+    box-sizing: border-box;
+    z-index: 1001;
+
+    display: flex;
+    flex-direction: column;
+
+    overflow: hidden;
+
+    transform: translateX(-105%);
+    visibility: hidden;
+
+    box-shadow: 12px 0 35px rgba(0, 0, 0, 0.35);
+
+    transition:
+      transform 0.25s ease,
+      visibility 0s linear 0.25s;
+  }
+
+  /* Open drawer */
+  .ops-sidebar.is-mobile-open {
+    transform: translateX(0);
+    visibility: visible;
+
+    transition:
+      transform 0.25s ease,
+      visibility 0s;
+  }
+
+  /* Navigation scrolls independently */
+  .ops-navigation {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  .ops-sidebar-footer {
+    flex-shrink: 0;
+  }
+
+  /* Desktop collapse control is unnecessary in drawer mode */
+  .ops-sidebar-toggle {
+    display: none;
+  }
+
+  /* Dark overlay behind the drawer */
+  .ops-mobile-backdrop {
+    display: block;
+
+    position: fixed;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+    padding: 0;
+
+    border: none;
+    border-radius: 0;
+
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+
+    z-index: 1000;
+    cursor: pointer;
+  }
+
+  /* Main workspace uses the full available width */
+  .ops-main-column {
+    width: 100%;
+    flex: 1;
+  }
+
+  /* Header layout */
+  .ops-header {
+    display: grid;
+
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "menu context"
+      "actions actions";
+
+    align-items: center;
+    gap: 12px;
+
+    min-height: 0;
+    padding: 12px 14px;
+  }
+
+  /* Mobile menu control */
+  .ops-mobile-menu-button {
+    grid-area: menu;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+
+    border: 1px solid #334155;
+    border-radius: 10px;
+
+    background: #172438;
+    color: #e2e8f0;
+
+    font-size: 21px;
+    line-height: 1;
+
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ops-mobile-menu-button:active {
+    background: #24334a;
+  }
+
+  .ops-header-context {
+    grid-area: context;
+    min-width: 0;
+  }
+
+  .ops-header-eyebrow {
+    font-size: 8px;
+    letter-spacing: 0.9px;
+    line-height: 1.4;
+  }
+
+  .ops-header-context strong {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .ops-header-actions {
+    grid-area: actions;
+
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .ops-switch-button,
+  .ops-logout-button {
+    min-height: 40px;
+    padding: 9px 12px;
+    font-size: 11px;
+  }
+
+  /* Main panel keeps its own scrolling */
+  .ops-main-content {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+
+/* =========================================
+   SMALL SMARTPHONES
+========================================= */
+
+@media (max-width: 520px) {
+
+  .ops-header {
+    padding: 11px 12px;
+    gap: 10px;
+  }
+
+  /* Save space for the workspace identity and buttons */
+  .ops-user-context {
+    display: none;
+  }
+
+  .ops-header-actions {
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .ops-switch-button,
+  .ops-logout-button {
+    min-height: 42px;
+    padding: 9px 11px;
+    font-size: 11px;
+  }
+}
+
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+
+  .ops-sidebar,
+  .ops-mobile-menu-button {
+    transition: none;
+  }
+}
