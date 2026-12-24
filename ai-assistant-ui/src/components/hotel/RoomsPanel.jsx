@@ -4,7 +4,7 @@ import { hasPermission } from "../../modules/operations/accessControl";
 import "./RoomsPanel.css";
 import { getActorHeaders } from "../../utils/actorHeaders";
 
-const API_BASE_URL = "https://llm-rag-document-qa-3.onrender.com";
+const API_BASE_URL = "http://localhost:8000";
 
 function getStatusValue(value) {
   if (value && typeof value === "object" && "value" in value) {
@@ -42,6 +42,22 @@ function formatDate(value) {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+
+function getResponseError(data, fallback) {
+  if (Array.isArray(data?.detail)) {
+    const messages = data.detail
+      .map((item) => item?.msg || item?.message)
+      .filter(Boolean);
+
+    return messages.join(" ") || fallback;
+  }
+
+  return typeof data?.detail === "string" &&
+    data.detail.trim()
+    ? data.detail
+    : fallback;
 }
 
 function StatusBadge({ label, value, dimension }) {
@@ -257,6 +273,356 @@ function RoomAvailabilityEditor({
           {saving ? "Saving..." : "Update availability"}
         </button>
       </form>
+    </div>
+  );
+}
+
+
+
+function RoomCreateDialog({
+  locations,
+  locationsLoading,
+  locationsError,
+  canViewLocations,
+  onRetryLocations,
+  onClose,
+  onCreate,
+  saving,
+  error,
+}) {
+  const [roomNumber, setRoomNumber] = useState("");
+  const [locationId, setLocationId] = useState("");
+
+  const [occupancyStatus, setOccupancyStatus] =
+    useState("vacant");
+
+  const [housekeepingStatus, setHousekeepingStatus] =
+    useState("dirty");
+
+  const [availabilityStatus, setAvailabilityStatus] =
+    useState("available");
+
+  const [reason, setReason] = useState("");
+
+  const requiresReason =
+    availabilityStatus === "out_of_order";
+
+  function handleSubmit(event) {
+    event.preventDefault();
+
+    const normalizedRoomNumber = roomNumber.trim();
+
+    if (!normalizedRoomNumber) return;
+
+    if (requiresReason && !reason.trim()) return;
+
+    const payload = {
+      room_number: normalizedRoomNumber,
+
+      // Optional room location.
+      location_id: locationId || null,
+
+      // Initial operational states are required by RoomCreate.
+      occupancy_status: occupancyStatus,
+      housekeeping_status: housekeepingStatus,
+      availability_status: availabilityStatus,
+
+      // Only supply a reason for an out-of-order room.
+      out_of_order_reason: requiresReason
+        ? reason.trim()
+        : null,
+    };
+
+    onCreate(payload);
+  }
+
+  return (
+    <div
+      className="rooms-create-modal-backdrop"
+      onMouseDown={(event) => {
+        if (
+          event.target === event.currentTarget &&
+          !saving
+        ) {
+          onClose();
+        }
+      }}
+    >
+      <section
+        className="rooms-create-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="rooms-create-title"
+      >
+        {/* HEADER */}
+
+        <header className="rooms-create-header">
+          <div>
+            <p className="rooms-eyebrow">
+              PROPERTY OPERATIONS
+            </p>
+
+            <h2 id="rooms-create-title">
+              Add a new room
+            </h2>
+
+            <p>
+              Register a room in your property inventory.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="rooms-close-button"
+            onClick={onClose}
+            disabled={saving}
+            aria-label="Close create room form"
+          >
+            ×
+          </button>
+        </header>
+
+        {/* FORM */}
+
+        <form
+          className="rooms-create-form"
+          onSubmit={handleSubmit}
+        >
+          <div className="rooms-create-fields">
+
+            {/* ROOM NUMBER */}
+
+            <div className="rooms-create-field rooms-create-field--full">
+              <label htmlFor="create-room-number">
+                Room number *
+              </label>
+
+              <input
+                id="create-room-number"
+                type="text"
+                value={roomNumber}
+                onChange={(event) =>
+                  setRoomNumber(event.target.value)
+                }
+                placeholder="e.g. 101, 205, A-12"
+                maxLength={30}
+                required
+                // autoFocus
+                disabled={saving}
+              />
+
+              <span className="rooms-create-help">
+                Room numbers must be unique within this property.
+              </span>
+            </div>
+
+            {/* LOCATION */}
+
+            {canViewLocations && (
+              <div className="rooms-create-field rooms-create-field--full">
+                <label htmlFor="create-room-location">
+                  Property location
+                </label>
+
+                <select
+                  id="create-room-location"
+                  value={locationId}
+                  onChange={(event) =>
+                    setLocationId(event.target.value)
+                  }
+                  disabled={saving || locationsLoading}
+                >
+                  <option value="">
+                    No location assigned
+                  </option>
+
+                  {locations.map((location) => (
+                    <option
+                      key={location.location_id}
+                      value={location.location_id}
+                    >
+                      {location.name}
+                      {" · "}
+                      {String(location.location_type)
+                        .replace(/_/g, " ")}
+                    </option>
+                  ))}
+                </select>
+
+                <span className="rooms-create-help">
+                  Only active property locations are available.
+                </span>
+
+                {locationsLoading && (
+                  <span className="rooms-create-help">
+                    Loading locations...
+                  </span>
+                )}
+
+                {locationsError && (
+                  <div
+                    className="rooms-create-location-error"
+                    role="alert"
+                  >
+                    <span>{locationsError}</span>
+
+                    <button
+                      type="button"
+                      onClick={onRetryLocations}
+                      disabled={saving || locationsLoading}
+                    >
+                      Retry
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* OCCUPANCY */}
+
+            <div className="rooms-create-field">
+              <label htmlFor="create-room-occupancy">
+                Initial occupancy *
+              </label>
+
+              <select
+                id="create-room-occupancy"
+                value={occupancyStatus}
+                onChange={(event) =>
+                  setOccupancyStatus(event.target.value)
+                }
+                required
+                disabled={saving}
+              >
+                <option value="vacant">Vacant</option>
+                <option value="reserved">Reserved</option>
+                <option value="occupied">Occupied</option>
+              </select>
+            </div>
+
+            {/* HOUSEKEEPING */}
+
+            <div className="rooms-create-field">
+              <label htmlFor="create-room-housekeeping">
+                Initial housekeeping *
+              </label>
+
+              <select
+                id="create-room-housekeeping"
+                value={housekeepingStatus}
+                onChange={(event) =>
+                  setHousekeepingStatus(event.target.value)
+                }
+                required
+                disabled={saving}
+              >
+                <option value="dirty">Dirty</option>
+                <option value="cleaning">Cleaning</option>
+                <option value="cleaned">Cleaned</option>
+                <option value="inspected">Inspected</option>
+                <option value="ready">Ready</option>
+              </select>
+            </div>
+
+            {/* AVAILABILITY */}
+
+            <div className="rooms-create-field rooms-create-field--full">
+              <label htmlFor="create-room-availability">
+                Initial availability *
+              </label>
+
+              <select
+                id="create-room-availability"
+                value={availabilityStatus}
+                onChange={(event) => {
+                  setAvailabilityStatus(event.target.value);
+                  setReason("");
+                }}
+                required
+                disabled={saving}
+              >
+                <option value="available">Available</option>
+                <option value="out_of_order">
+                  Out of order
+                </option>
+              </select>
+            </div>
+
+            {/* OUT OF ORDER REASON */}
+
+            {requiresReason && (
+              <div className="rooms-create-field rooms-create-field--full">
+                <label htmlFor="create-room-reason">
+                  Out-of-order reason *
+                </label>
+
+                <textarea
+                  id="create-room-reason"
+                  value={reason}
+                  onChange={(event) =>
+                    setReason(event.target.value)
+                  }
+                  placeholder="Explain why this room is unavailable..."
+                  maxLength={500}
+                  rows={3}
+                  required
+                  disabled={saving}
+                />
+
+                <span className="rooms-create-help">
+                  Maximum 500 characters.
+                </span>
+              </div>
+            )}
+
+            {/* OPTIONAL ROOM TYPE NOTE */}
+
+            <p className="rooms-create-note">
+              Room type classification can be configured when
+              the Room Type module is introduced.
+            </p>
+
+            {/* SERVER ERROR */}
+
+            {error && (
+              <div
+                className="rooms-create-error"
+                role="alert"
+              >
+                <span>!</span>
+                {error}
+              </div>
+            )}
+
+          </div>
+
+          {/* FOOTER */}
+
+          <footer className="rooms-create-footer">
+            <button
+              type="button"
+              className="rooms-create-cancel"
+              onClick={onClose}
+              disabled={saving}
+            >
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              className="rooms-create-submit"
+              disabled={
+                saving ||
+                !roomNumber.trim() ||
+                (requiresReason && !reason.trim())
+              }
+            >
+              {saving ? "Creating room..." : "Create Room"}
+            </button>
+          </footer>
+
+        </form>
+      </section>
     </div>
   );
 }
@@ -508,7 +874,7 @@ function RoomDetailsDrawer({
 export default function RoomsPanel({ association }) {
   const business = association?.business_id;
   const client = association?.client_id;
-  const actorType = association?.actor_type;
+  // const actorType = association?.actor_type;
 
   const [rooms, setRooms] = useState([]);
 
@@ -530,10 +896,50 @@ export default function RoomsPanel({ association }) {
 
 
 
+  // -----------------------------------------
+  // ROOM CREATION STATE
+  // -----------------------------------------
+
+  const [isCreateRoomOpen, setIsCreateRoomOpen] =
+    useState(false);
+
+  const [creatingRoom, setCreatingRoom] =
+    useState(false);
+
+  const [createRoomError, setCreateRoomError] =
+    useState(null);
+
+  const [createRoomNotice, setCreateRoomNotice] =
+    useState(null);
+
+
+  // Locations used by the creation form.
+
+  const [locations, setLocations] = useState([]);
+
+  const [locationsLoading, setLocationsLoading] =
+    useState(false);
+
+  const [locationsError, setLocationsError] =
+    useState(null);
+
+
   const canUpdateOccupancy = hasPermission(
     association,
     "room.update_occupancy"
   );
+
+  const canCreateRoom = hasPermission(
+    association,
+    "room.create"
+  );
+
+  const canViewLocations = hasPermission(
+    association,
+    "location.view"
+  );
+
+  
 
   const canUpdateHousekeeping = hasPermission(
     association,
@@ -642,6 +1048,182 @@ export default function RoomsPanel({ association }) {
     },
     [business, client, association, getAuthenticatedOptions]
   );
+
+  
+
+  // -----------------------------------------
+  // FETCH ACTIVE LOCATIONS FOR ROOM CREATION
+  // -----------------------------------------
+
+  const fetchLocationsForCreate = useCallback(
+    async () => {
+      if (!business || !client) {
+        setLocationsError(
+          "Workspace information is missing."
+        );
+        return;
+      }
+
+      try {
+        setLocationsLoading(true);
+        setLocationsError(null);
+
+        const response = await fetch(
+          `${API_BASE_URL}/${encodeURIComponent(business)}/${encodeURIComponent(client)}/locations`,
+          getAuthenticatedOptions()
+        );
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(
+            getResponseError(
+              data,
+              "Failed to load property locations."
+            )
+          );
+        }
+
+        if (
+          data.success !== true ||
+          !Array.isArray(data.locations)
+        ) {
+          throw new Error(
+            "The server returned an invalid location response."
+          );
+        }
+
+        // Inactive locations cannot be assigned to new rooms.
+        setLocations(
+          data.locations.filter(
+            (location) => location.is_active
+          )
+        );
+
+      } catch (err) {
+        console.error(
+          "Failed to load locations for room creation:",
+          err
+        );
+
+        setLocationsError(
+          err.message || "Unable to load property locations."
+        );
+
+      } finally {
+        setLocationsLoading(false);
+      }
+    },
+    [
+      business,
+      client,
+      getAuthenticatedOptions,
+    ]
+  );
+
+
+
+  useEffect(() => {
+    if (
+      isCreateRoomOpen &&
+      canViewLocations
+    ) {
+      fetchLocationsForCreate();
+    }
+  }, [
+    isCreateRoomOpen,
+    canViewLocations,
+    fetchLocationsForCreate,
+  ]);
+
+
+
+
+  // -----------------------------------------
+  // CREATE ROOM
+  // -----------------------------------------
+
+  const createRoom = async (payload) => {
+    if (creatingRoom) return;
+
+    if (!canCreateRoom) {
+      setCreateRoomError(
+        "Your current workspace cannot create rooms."
+      );
+      return;
+    }
+
+    if (!business || !client || !association) {
+      setCreateRoomError(
+        "Workspace information is missing."
+      );
+      return;
+    }
+
+    try {
+      setCreatingRoom(true);
+      setCreateRoomError(null);
+      setCreateRoomNotice(null);
+
+      const response = await fetch(
+        `${API_BASE_URL}/${encodeURIComponent(business)}/${encodeURIComponent(client)}/rooms`,
+        getAuthenticatedOptions("POST", payload)
+      );
+
+      const createdRoom = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          getResponseError(
+            createdRoom,
+            "Unable to create the room."
+          )
+        );
+      }
+
+      // The endpoint returns RoomRecord directly.
+      // Validate the response before changing local state.
+      if (
+        !createdRoom ||
+        !createdRoom.room_id ||
+        createdRoom.room_number !== payload.room_number ||
+        createdRoom.business_id !== business ||
+        createdRoom.client_id !== client
+      ) {
+        throw new Error(
+          "The server returned an invalid room creation response."
+        );
+      }
+
+      // Immediately update the room inventory.
+      setRooms((currentRooms) => [
+        ...currentRooms.filter(
+          (room) => room.room_id !== createdRoom.room_id
+        ),
+        createdRoom,
+      ]);
+
+      // Close the form.
+      setIsCreateRoomOpen(false);
+      setCreateRoomError(null);
+
+      // Display success feedback on the Rooms page.
+      setCreateRoomNotice({
+        type: "success",
+        message: `Room ${createdRoom.room_number} was created successfully.`,
+      });
+
+    } catch (err) {
+      console.error("Room creation failed:", err);
+
+      setCreateRoomError(
+        err.message || "Unable to create the room."
+      );
+
+    } finally {
+      setCreatingRoom(false);
+    }
+  };
 
 
 
@@ -878,18 +1460,38 @@ export default function RoomsPanel({ association }) {
           </p>
         </div>
 
-        <button
-          type="button"
-          className="rooms-refresh-button"
-          onClick={() => fetchRooms()}
-          disabled={loading || refreshing}
-        >
-          <span className={refreshing ? "rooms-spin" : ""}>
-            ↻
-          </span>
+        <div className="rooms-page-actions">
 
-          {refreshing ? "Refreshing..." : "Refresh"}
-        </button>
+          {canCreateRoom && (
+            <button
+              type="button"
+              className="rooms-create-button"
+              onClick={() => {
+                setCreateRoomError(null);
+                setCreateRoomNotice(null);
+                setIsCreateRoomOpen(true);
+              }}
+              disabled={creatingRoom}
+            >
+              <span aria-hidden="true">+</span>
+              Add Room
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="rooms-refresh-button"
+            onClick={() => fetchRooms()}
+            disabled={loading || refreshing}
+          >
+            <span className={refreshing ? "rooms-spin" : ""}>
+              ↻
+            </span>
+
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
+
+        </div>
       </header>
 
       {/* ERROR BANNER */}
@@ -909,6 +1511,20 @@ export default function RoomsPanel({ association }) {
           >
             Try again
           </button>
+        </div>
+      )}
+
+
+      {createRoomNotice && (
+        <div
+          className={[
+            "rooms-action-feedback",
+            `rooms-action-feedback--${createRoomNotice.type}`,
+          ].join(" ")}
+          role="status"
+        >
+          <span>✓</span>
+          {createRoomNotice.message}
         </div>
       )}
 
@@ -1154,6 +1770,29 @@ export default function RoomsPanel({ association }) {
           ))}
         </section>
       )}
+
+
+
+      {/* CREATE ROOM DIALOG */}
+
+        {isCreateRoomOpen && (
+          <RoomCreateDialog
+            locations={locations}
+            locationsLoading={locationsLoading}
+            locationsError={locationsError}
+            canViewLocations={canViewLocations}
+            onRetryLocations={fetchLocationsForCreate}
+            onClose={() => {
+              if (creatingRoom) return;
+
+              setIsCreateRoomOpen(false);
+              setCreateRoomError(null);
+            }}
+            onCreate={createRoom}
+            saving={creatingRoom}
+            error={createRoomError}
+          />
+        )}
 
       {/* ROOM DETAILS DRAWER */}
 
