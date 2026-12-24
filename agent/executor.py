@@ -441,8 +441,8 @@ class AgentExecutor:
         actions = []
         original_query = query
 
-        with open("logs/user_queries.txt", "a", encoding="utf-8") as f:
-            f.write(original_query + "\n")
+        # with open("logs/user_queries.txt", "a", encoding="utf-8") as f:
+        #     f.write(original_query + "\n")
 
         # if business_id == "hotel":
         #     if is_hotel_action_query(query):
