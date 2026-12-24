@@ -5645,3 +5645,74 @@ input{
     transition: none;
   }
 }
+
+
+
+
+/* =========================================
+   FIX MOBILE SIDEBAR NAVIGATION LAYOUT
+========================================= */
+
+@media (max-width: 768px) {
+
+  /* Keep sidebar contents in a vertical layout */
+  .ops-sidebar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Force navigation items into a single column */
+  .ops-navigation {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap;
+
+    justify-content: flex-start;
+    align-items: stretch;
+
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+
+    gap: 7px;
+
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Prevent individual navigation buttons from expanding */
+  .ops-nav-item {
+    display: flex;
+
+    flex: 0 0 auto !important;
+
+    width: 100%;
+    height: auto !important;
+    min-height: 54px;
+    max-height: none;
+
+    align-items: center;
+    justify-content: flex-start;
+
+    box-sizing: border-box;
+
+    white-space: normal;
+  }
+
+  /* Allow navigation labels to use available space */
+  .ops-nav-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Keep sidebar header and footer at natural heights */
+  .ops-sidebar-brand,
+  .ops-sidebar-divider,
+  .ops-sidebar-footer {
+    flex-shrink: 0;
+  }
+}
