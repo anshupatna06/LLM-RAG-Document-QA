@@ -3941,51 +3941,6 @@ input{
 
 /* Mobile */
 
-@media (max-width: 600px) {
-  .auth-page-selector {
-    padding: 18px 12px;
-  }
-
-  .auth-selector-shell {
-    padding: 24px 18px;
-    border-radius: 15px;
-  }
-
-  .auth-selector-heading {
-    margin: 27px 0 22px;
-  }
-
-  .auth-association-option {
-    padding: 14px 12px;
-    gap: 10px;
-  }
-
-  .auth-association-icon {
-    width: 38px;
-    height: 38px;
-  }
-
-  .auth-association-title {
-    font-size: 13px;
-  }
-
-  .auth-association-description {
-    font-size: 11px;
-  }
-
-  .auth-association-action span:first-child {
-    display: none;
-  }
-
-  .auth-selector-footer {
-    align-items: flex-start;
-  }
-
-  .auth-selector-footer > span {
-    max-width: 190px;
-    line-height: 1.6;
-  }
-}
 
 /* =========================================
    PREMIUM HOTEL LOGIN SCREEN
@@ -5305,5 +5260,129 @@ input{
 
     /* Prevent the card from shrinking inside the scroll area */
     flex-shrink: 0;
+  }
+}
+
+
+
+
+
+/* =========================================
+   WORKSPACE SELECTOR — MOBILE RESPONSIVE
+========================================= */
+
+@media (max-width: 600px) {
+
+  /* Allow the complete selector page to scroll */
+  .auth-page-selector {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+
+    box-sizing: border-box;
+
+    padding: 18px 12px
+      calc(18px + env(safe-area-inset-bottom));
+
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+
+    justify-content: flex-start;
+    align-items: center;
+  }
+
+  /* Main workspace selector card */
+  .auth-selector-shell {
+    width: 100%;
+    min-height: 0;
+    height: auto;
+    flex-shrink: 0;
+    box-sizing: border-box;
+
+    padding: 24px 18px;
+    border-radius: 15px;
+  }
+
+  /* Workspace heading */
+  .auth-selector-heading {
+    margin: 27px 0 22px;
+  }
+
+  .auth-selector-heading h1 {
+    font-size: clamp(23px, 6vw, 29px);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .auth-selector-heading p {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  /* Workspace cards */
+  .auth-association-list {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .auth-association-option {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+
+    padding: 14px 12px;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .auth-association-icon {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+  }
+
+  .auth-association-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .auth-association-title {
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .auth-association-description {
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .auth-association-meta {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  /* Keep the entry arrow visible */
+  .auth-association-action {
+    flex-shrink: 0;
+  }
+
+  .auth-association-action span:first-child {
+    display: none;
+  }
+
+  /* Footer */
+  .auth-selector-footer {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .auth-selector-footer > span {
+    max-width: 190px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
   }
 }
