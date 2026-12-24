@@ -5,6 +5,7 @@ export default function OperationsSidebar({
   onNavigate,
   isCollapsed = false,
   onToggleCollapse,
+  isMobileOpen = false,
 }) {
   const workspaceItems = navigationItems.filter(
     (item) => item.section === "workspace"
@@ -60,8 +61,12 @@ export default function OperationsSidebar({
 
   return (
     <aside
+      id="ops-navigation-drawer"
+      aria-label="Operations navigation"
       className={`ops-sidebar ${
         isCollapsed ? "is-collapsed" : ""
+      } ${
+        isMobileOpen ? "is-mobile-open" : ""
       }`}
     >
       <div className="ops-sidebar-brand">
