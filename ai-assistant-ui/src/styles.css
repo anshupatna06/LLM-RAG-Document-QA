@@ -4877,42 +4877,6 @@ input{
 }
 
 
-/* =========================================
-   MOBILE LOGIN PAGE SCROLLING
-========================================= */
-
-@media (max-width: 520px) {
-  .auth-page-login {
-    /* Use the actual mobile viewport height */
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0;
-
-    box-sizing: border-box;
-
-    /* Allow vertical scrolling inside the login page */
-    overflow-x: hidden;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-
-    /* Start at the top instead of vertically centering */
-    justify-content: flex-start;
-    align-items: center;
-
-    /* Keep appropriate spacing around the content */
-    padding: 18px 12px
-      calc(18px + env(safe-area-inset-bottom));
-  }
-
-  .auth-login-shell {
-    /* Let the stacked content determine the card height */
-    min-height: 0;
-    height: auto;
-
-    /* Prevent the card from shrinking inside the scroll area */
-    flex-shrink: 0;
-  }
-}
 
 /* OVERVIEW */
 
@@ -5298,4 +5262,48 @@ input{
   padding: 10px;
   font: inherit;
   margin-bottom: 10px;
+}
+
+
+
+
+
+
+
+
+/* =========================================
+   MOBILE LOGIN PAGE SCROLLING
+========================================= */
+
+@media (max-width: 520px) {
+  .auth-page-login {
+    /* Use the actual mobile viewport height */
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+
+    box-sizing: border-box;
+
+    /* Allow vertical scrolling inside the login page */
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+
+    /* Start at the top instead of vertically centering */
+    justify-content: flex-start;
+    align-items: center;
+
+    /* Keep appropriate spacing around the content */
+    padding: 18px 12px
+      calc(18px + env(safe-area-inset-bottom));
+  }
+
+  .auth-login-shell {
+    /* Let the stacked content determine the card height */
+    min-height: 0;
+    height: auto;
+
+    /* Prevent the card from shrinking inside the scroll area */
+    flex-shrink: 0;
+  }
 }
