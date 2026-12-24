@@ -16,6 +16,8 @@ export default function OperationsHeader({
   workspaceProfile,
   onSwitchAssociation,
   onLogout,
+  mobileMenuOpen = false,
+  onToggleMobileMenu,
 }) {
   const actorLabel = formatLabel(association.actor_type);
 
@@ -32,6 +34,24 @@ export default function OperationsHeader({
 
   return (
     <header className="ops-header">
+
+      {/* Mobile navigation button */}
+      <button
+        type="button"
+        className="ops-mobile-menu-button"
+        onClick={onToggleMobileMenu}
+        aria-label={
+          mobileMenuOpen
+            ? "Close navigation menu"
+            : "Open navigation menu"
+        }
+        aria-expanded={mobileMenuOpen}
+        aria-controls="ops-navigation-drawer"
+      >
+        <span aria-hidden="true">
+          {mobileMenuOpen ? "×" : "☰"}
+        </span>
+      </button>
 
       <div className="ops-header-context">
 
