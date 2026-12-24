@@ -432,7 +432,7 @@ import { hasPermission } from "../../modules/operations/accessControl";
 import ServiceRequestCard from "./ServiceRequestCard";
 import { getActorHeaders } from "../../utils/actorHeaders";
 
-const API_BASE_URL = "http://localhost:8000";
+const API_BASE_URL = "https://llm-rag-document-qa-3.onrender.com";
 
 export default function RequestsPanel({
   business,
