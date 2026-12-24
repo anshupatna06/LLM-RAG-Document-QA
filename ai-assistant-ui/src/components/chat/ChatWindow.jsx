@@ -55,7 +55,7 @@ import WelcomeBox from "../shared/WelcomeBox"
 // }
 
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000"
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "https://llm-rag-document-qa-3.onrender.com"
 
 export default function ChatWindow({business, client, adminSidebarOpen, setAdminSidebarOpen, explorePanelOpen, setExplorePanelOpen, onOpenExplore}) {
 
@@ -112,7 +112,7 @@ export default function ChatWindow({business, client, adminSidebarOpen, setAdmin
 
   useEffect(() => {
 
-    fetch("http://localhost:8000")
+    fetch("https://llm-rag-document-qa-3.onrender.com")
       .then(res=>res.json())
       .then(data=>{
 
@@ -311,7 +311,7 @@ export default function ChatWindow({business, client, adminSidebarOpen, setAdmin
 
     try {
 
-      await fetch(`http://localhost:8000/${business}/${client}/upload`, {
+      await fetch(`https://llm-rag-document-qa-3.onrender.com/${business}/${client}/upload`, {
         method: "POST",
         body: formData
       })
