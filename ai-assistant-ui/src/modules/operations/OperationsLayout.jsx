@@ -1,6 +1,4 @@
-
 import { useEffect, useState } from "react";
-
 
 import OperationsSidebar from "./OperationsSidebar";
 import OperationsHeader from "./OperationsHeader";
@@ -19,14 +17,14 @@ export default function OperationsLayout({
 }) {
   const navigationItems = getNavigationItems(association);
   const workspaceProfile = getWorkspaceProfile(association);
+
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // -----------------------------------------
   // DEFAULT WORKSPACE SECTION
   // -----------------------------------------
 
-  // Overview is the landing page for both Manager
-  // and Staff workspaces, provided it is implemented.
   const defaultSection =
     navigationItems.find(
       (item) =>
@@ -42,11 +40,12 @@ export default function OperationsLayout({
     useState(defaultSection);
 
   // -----------------------------------------
-  // RESET SECTION WHEN ACTOR CHANGES
+  // RESET WHEN ACTOR CHANGES
   // -----------------------------------------
 
   useEffect(() => {
     setRequestedSection(defaultSection);
+    setMobileMenuOpen(false);
   }, [
     association?.actor_type,
     association?.staff_id,
@@ -70,6 +69,40 @@ export default function OperationsLayout({
     : defaultSection;
 
   // -----------------------------------------
+  // NAVIGATION
+  // -----------------------------------------
+
+  function handleNavigate(sectionId) {
+    setRequestedSection(sectionId);
+    setMobileMenuOpen(false);
+  }
+
+  function handleToggleMobileMenu() {
+    // Ensure the mobile drawer always displays
+    // its complete navigation labels.
+    setSidebarCollapsed(false);
+
+    setMobileMenuOpen((previous) => !previous);
+  }
+
+  // Close the drawer using the Escape key.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
+  // -----------------------------------------
   // RENDER WORKSPACE
   // -----------------------------------------
 
@@ -79,16 +112,26 @@ export default function OperationsLayout({
         sidebarCollapsed ? "is-sidebar-collapsed" : ""
       }`}
     >
-
       <OperationsSidebar
         activeSection={activeSection}
         navigationItems={navigationItems}
-        onNavigate={setRequestedSection}
+        onNavigate={handleNavigate}
         isCollapsed={sidebarCollapsed}
+        isMobileOpen={mobileMenuOpen}
         onToggleCollapse={() =>
           setSidebarCollapsed((previous) => !previous)
         }
       />
+
+      {/* Mobile navigation backdrop */}
+      {mobileMenuOpen && (
+        <button
+          type="button"
+          className="ops-mobile-backdrop"
+          aria-label="Close navigation menu"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
 
       <div className="ops-main-column">
 
@@ -98,6 +141,8 @@ export default function OperationsLayout({
           workspaceProfile={workspaceProfile}
           onLogout={onLogout}
           onSwitchAssociation={onSwitchAssociation}
+          mobileMenuOpen={mobileMenuOpen}
+          onToggleMobileMenu={handleToggleMobileMenu}
         />
 
         <main className="ops-main-content">
@@ -108,7 +153,6 @@ export default function OperationsLayout({
         </main>
 
       </div>
-
     </div>
   );
 }
